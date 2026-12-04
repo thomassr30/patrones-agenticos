@@ -5,7 +5,11 @@ const EXTRA = [
   { id: 'inicio', name: 'Inicio y ruta del curso', tag: 'Mapa de los 29 patrones y cómo estudiar', c: 'var(--ink)' },
   { id: 'nomenclatura', name: 'Nomenclatura y equivalencias', tag: 'MAF, AutoGen, Swarm, Ejection', c: 'var(--ink)' },
   { id: 'criterio', name: 'Criterio: qué patrón elegir', tag: 'Asistente de decisión y pares que se confunden', c: 'var(--ink)' },
-  { id: 'examen', name: 'Examen final', tag: 'Las 29 preguntas del curso', c: 'var(--ink)' },
+  { id: 'examen', name: 'Examen final', tag: 'Todas las preguntas del curso', c: 'var(--ink)' },
+  { id: 'protocolos', name: 'MCP y A2A', tag: 'Model Context Protocol y Agent2Agent: servidor MCP, Agent Card', c: '#ff4d8d' },
+  { id: 'produccion', name: 'Producción: observabilidad y costo', tag: 'Trazas OpenTelemetry, métricas, caché de prompts, calculadora de costo', c: '#ff4d8d' },
+  { id: 'caso-integrador', name: 'Caso integrador', tag: 'Asistente de laboratorio que combina Router, RAG, ReAct, Approval Gates y más', c: '#ff4d8d' },
+  { id: 'glosario', name: 'Glosario', tag: 'Token, embedding, span, idempotencia y otros términos', c: '#ff4d8d' },
 ]
 const norm = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
 

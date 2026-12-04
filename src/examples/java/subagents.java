@@ -1,10 +1,10 @@
 class Subagentes {
     String lanzarSubagente(Llm llm, String objetivo, List<Tool> tools, int maxPalabras) {
-        var subCtx = new ArrayList<>(List.of(new Msg("user", objetivo
+        String instruccion = objetivo
             + "\nResponde en ≤" + maxPalabras + " palabras con rutas y líneas concretas. "
-            + "No incluyas contenido completo de archivos.")));
-        var resultado = reactLoop(llm, subCtx, tools, 25);   // su propia ventana de contexto
-        return resultado.finalText();                         // subCtx se descarta
+            + "No incluyas contenido completo de archivos.";
+        // react() arranca con un historial vacío: es una ventana de contexto propia
+        return new ReAct().react(llm, instruccion, tools, 25, null);  // al principal solo llega el resumen
     }
 
     // Expuesto al agente principal como una herramienta más:

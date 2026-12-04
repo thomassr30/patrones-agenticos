@@ -5,7 +5,7 @@ class CircuitBreaker:
 
     def check(self, llamada, costo):
         self.iter += 1; self.usd += costo
-        self.ultimas = (self.ultimas + [llamada.firma()])[-self.lim["rep"]:]
+        self.ultimas = (self.ultimas + [firma(llamada)])[-self.lim["rep"]:]
         if self.iter > self.lim["iter"]:  raise Corte("iteraciones")
         if time.time() - self.t0 > self.lim["seg"]: raise Corte("tiempo")
         if self.usd > self.lim["usd"]:    raise Corte("presupuesto")

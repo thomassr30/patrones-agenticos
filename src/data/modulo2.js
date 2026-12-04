@@ -13,9 +13,21 @@ demo:{input:'"Me cobraron dos veces el análisis de suelo"',steps:[
  {n:'b',k:'act',a:'Especialista',t:'buscar_orden(8812) → 2 cargos de $45.000 el mismo día.'},
  {n:'o',k:'out',a:'Respuesta',t:'Confirmado el doble cargo; se generó solicitud de nota de crédito (pendiente de aprobación).'}
 ]},
+alts:[{label:'Consulta ambigua',input:'"No puedo pagar la factura porque el portal da error 500"',steps:[
+ {n:'u',k:'user',a:'Consulta',t:'No puedo pagar la factura porque el portal da error 500.'},
+ {n:'r',k:'warn',a:'Router',t:'{"categoria":"facturacion","confianza":0.51} · soporte 0.47 → frontera difusa'},
+ {n:'r',k:'sys',a:'Regla de desempate',t:'Si hay un error técnico que bloquea la acción, va primero a soporte.'},
+ {n:'a',k:'act',a:'Soporte técnico',t:'Detecta caída del módulo de pagos (incidente abierto) y ofrece pago por transferencia.'},
+ {n:'o',k:'out',a:'Respuesta',t:'Soporte resuelve el bloqueo; la regla de desempate evitó que facturación respondiera algo que no podía arreglar.'}
+]},{label:'Consulta normativa',input:'"¿Qué plazo tengo para entregar una contramuestra?"',steps:[
+ {n:'u',k:'user',a:'Consulta',t:'¿Qué plazo tengo para entregar una contramuestra?'},
+ {n:'r',k:'think',a:'Router',t:'{"categoria":"normativa","confianza":0.96}'},
+ {n:'c',k:'act',a:'Normativa (RAG)',t:'Busca en procedimientos → PR-LAB-009 §3.1.'},
+ {n:'o',k:'out',a:'Respuesta',t:'Plazo indicado en PR-LAB-009 §3.1, con la cita del procedimiento.'}
+]}],
 usar:[['Mesa de ayuda','soporte, facturación, normativa, RR.HH.'],['Ahorro de costos','preguntas simples a un modelo barato, complejas a uno grande.'],['Multilenguaje o multi-producto','un especialista por dominio.']],
 noUsar:['Si las categorías se solapan mucho o una consulta requiere varios especialistas a la vez (usa Orchestrator-Workers).','Si un único prompt maneja bien todo: un router es una llamada y un punto de fallo más.'],
-riesgos:['Fronteras difusas: "no puedo pagar porque el sistema da error" ¿es soporte o facturación? Define reglas de desempate.','Sin categoría "otro": todo se fuerza a una categoría equivocada.'],
+riesgos:['Fronteras difusas: "no puedo pagar porque el sistema da error" ¿es soporte o facturación? Define reglas de desempate.','Sin categoría "otro": todo se fuerza a una categoría equivocada.','Un clasificador demasiado pequeño para consultas ambiguas: el error se paga en todo lo que sigue.'],
 rel:['handoff','orchestrator-workers','prompt-chaining'],
 special:'router',
 quiz:{q:'¿Dónde está casi siempre el error de un Router que falla?',o:['En el modelo clasificador','En las categorías mal definidas','En la latencia'],ok:1,e:'La cheatsheet lo resume: el error está en las categorías, no en el modelo.'}
@@ -28,7 +40,8 @@ como:['Cada agente declara a quién puede transferir (grafo de handoffs).','El h
 diag:{nodes:[['u','Usuario',0,1,'u'],['t','Agente\nTriage',1,1,'m'],['s','Agente\nSoporte',2,0,'m'],['f','Agente\nFacturación',2,2,'m'],['h','Humano',3,1,'h']],
 edges:[['u','t',''],['t','s','handoff'],['s','f','handoff'],['f','h','handoff']]},
 demo:{input:'Conversación que cambia de tema',steps:[
- {n:'t',k:'user',a:'Usuario → Triage',t:'No puedo entrar al portal de resultados.'},
+ {n:'u',k:'user',a:'Usuario',t:'No puedo entrar al portal de resultados.'},
+ {n:'t',k:'think',a:'Triage',t:'Es un problema de acceso: corresponde a soporte.'},
  {n:'t',k:'act',a:'Triage',t:'transfer_to_soporte()'},
  {n:'s',k:'act',a:'Soporte (activo)',t:'Reseteo de contraseña enviado. ¿Algo más?'},
  {n:'s',k:'user',a:'Usuario',t:'Sí, y ya que estamos, la última factura vino con el RUT mal.'},
@@ -36,11 +49,19 @@ demo:{input:'Conversación que cambia de tema',steps:[
  {n:'f',k:'act',a:'Facturación (activo)',t:'Veo la factura 2231 con RUT 76.xxx-2; el correcto termina en -K. Inicio refacturación.'},
  {n:'f',k:'out',a:'Estado',t:'Facturación retiene el control hasta que termine o transfiera de nuevo.'}
 ]},
+alts:[{label:'Escalado a humano',input:'Reclamo que ningún agente puede resolver',steps:[
+ {n:'u',k:'user',a:'Usuario',t:'Me cobraron una multa por atraso que no corresponde y quiero anularla.'},
+ {n:'t',k:'act',a:'Triage',t:'transfer_to_soporte()  ← clasifica mal: lo trata como problema del portal'},
+ {n:'s',k:'think',a:'Soporte',t:'No es técnico: es un cobro → transfer_to_facturacion()'},
+ {n:'f',k:'think',a:'Facturación',t:'Anular multas requiere autorización de jefatura; no tengo esa herramienta.'},
+ {n:'h',k:'warn',a:'Handoff a humano',t:'transfer_to_humano() con el historial completo y el motivo.'},
+ {n:'h',k:'out',a:'Ejecutivo',t:'Recibe el caso con contexto: no le pide al usuario que repita nada.'}
+]}],
 usar:[['Atención al cliente conversacional','temas que cambian a mitad de la conversación.'],['Escalado a humano','como un handoff más del grafo.'],['Flujos con especialistas pares','sin jerarquía central.']],
 noUsar:['Si siempre se sigue el mismo orden: Prompt Chaining.','Si necesitas una visión global que combine resultados de varios agentes: Orchestrator-Workers.'],
-riesgos:['Ping-pong: A transfiere a B y B devuelve a A. Limita transferencias por conversación.','Pérdida de contexto si el historial se filtra mal al transferir.'],
+riesgos:['Ping-pong: A transfiere a B y B devuelve a A. Limita transferencias por conversación.','Pérdida de contexto si el historial se filtra mal al transferir.','Fuga de permisos: el agente que recibe el control no debe heredar herramientas que no le corresponden.'],
 rel:['router','orchestrator-workers','human-in-the-loop'],
-quiz:{q:'Tras un handoff, ¿quién tiene el control?',o:['El agente que transfirió','El agente que recibe','Un orquestador central'],ok:1,e:'Quien recibe el control lo retiene hasta terminar o transferir de nuevo.'}
+quiz:{q:'Tras un handoff, ¿quién tiene el control?',o:['El agente que recibe','El agente que transfirió','Un orquestador central'],ok:0,e:'Quien recibe el control lo retiene hasta terminar o transferir de nuevo.'}
 },
 {
 id:'orchestrator-workers', mod:2, name:'Orchestrator-Workers', origin:'Anthropic · MAF Magentic · Magentic-One (MSR 2024)',
@@ -66,7 +87,7 @@ usar:[['Cambios de código en varios archivos','no sabes cuántos hasta explorar
 noUsar:['Si las subtareas son siempre las mismas: Parallelization (sectioning) o Prompt Chaining, mucho más baratos.','Tareas simples: el overhead de coordinación es enorme.'],
 riesgos:['El más caro de los multi-agente.','El orquestador pierde el hilo si recibe resultados crudos enormes: exige resúmenes a los workers.','Workers duplicando trabajo por instrucciones ambiguas.'],
 rel:['router','subagents','parallelization','planning'],
-quiz:{q:'¿Qué diferencia al orquestador de un Router?',o:['Usa un modelo más grande','Coordina de forma continua y sintetiza; el router se retira tras despachar','Solo funciona en paralelo'],ok:1,e:'El router clasifica una vez y se retira. El orquestador mantiene el control y decide subtareas dinámicamente.'}
+quiz:{q:'¿Qué diferencia al orquestador de un Router?',o:['Coordina de forma continua y sintetiza; el router se retira tras despachar','Usa un modelo más grande','Solo funciona en paralelo'],ok:0,e:'El router clasifica una vez y se retira. El orquestador mantiene el control y decide subtareas dinámicamente.'}
 },
 {
 id:'parallelization', mod:2, name:'Parallelization', origin:'Anthropic · MAF Concurrent',
@@ -76,6 +97,7 @@ como:['Identifica subtareas sin dependencias entre sí.','Lánzalas en paralelo 
 diag:{nodes:[['u','Entrada',0,1,'u'],['a','Seguridad',1,0,'m'],['b','Rendimiento',1,1,'m'],['c','Estilo',1,2,'m'],['s','Síntesis /\nagregador',2,1,'g'],['o','Informe',3,1,'o']],
 edges:[['u','a',''],['u','b',''],['u','c',''],['a','s',''],['b','s',''],['c','s',''],['s','o','']]},
 demo:{input:'Revisar un Pull Request de 600 líneas',steps:[
+ {n:'u',k:'user',a:'Entrada',t:'Diff de 600 líneas: se envía a los tres revisores al mismo tiempo.'},
  {n:'a',k:'act',a:'Rama seguridad (t=0s)',t:'SQL concatenado en ReporteDAO.java:88 → inyección.'},
  {n:'b',k:'act',a:'Rama rendimiento (t=0s)',t:'N+1 queries en listarMuestras().'},
  {n:'c',k:'act',a:'Rama estilo (t=0s)',t:'Sugiere extraer el SQL a un método "para legibilidad".'},
@@ -88,7 +110,7 @@ noUsar:['Si las subtareas dependen unas de otras.','Si varias ramas escriben sob
 riesgos:['Contradicciones entre ramas.','Rate limits del proveedor al lanzar 50 llamadas a la vez.','Costo: misma cantidad de tokens, solo menos latencia.'],
 rel:['self-consistency','orchestrator-workers','blackboard'],
 special:'parallel',
-quiz:{q:'¿Qué coste oculto tiene Parallelization?',o:['Mayor latencia','Las ramas no se conocen y pueden contradecirse','No se puede usar con LLMs grandes'],ok:1,e:'Por eso casi siempre requiere síntesis posterior o un coordinador.'}
+quiz:{q:'¿Qué coste oculto tiene Parallelization?',o:['Mayor latencia','No se puede usar con LLMs grandes','Las ramas no se conocen y pueden contradecirse'],ok:2,e:'Por eso casi siempre requiere síntesis posterior o un coordinador.'}
 },
 {
 id:'group-chat', mod:2, name:'Group Chat / Debate', origin:'AutoGen · MAF Group Chat · Du et al. 2023 (multi-agent debate)',
@@ -110,7 +132,7 @@ usar:[['Revisión de diseño multi-rol','arquitectura, seguridad, negocio.'],['D
 noUsar:['Si basta con una crítica: Evaluator-Optimizer es más barato.','Si los "roles" son el mismo modelo con el mismo prompt: es teatro, no diversidad.'],
 riesgos:['Bucles de cortesía infinita.','El hilo compartido crece rápido: costo y contexto.','Convergencia prematura hacia la opinión del primer agente.'],
 rel:['evaluator-optimizer','termination','human-in-the-loop'],
-quiz:{q:'¿Cuál es el riesgo típico de Group Chat?',o:['Falta de paralelismo','Bucles de cortesía: se validan sin converger','Requiere sandbox'],ok:1,e:'Hay que forzar criterios de término y roles con incentivos distintos.'}
+quiz:{q:'¿Cuál es el riesgo típico de Group Chat?',o:['Falta de paralelismo','Requiere sandbox','Bucles de cortesía: se validan sin converger'],ok:2,e:'Hay que forzar criterios de término y roles con incentivos distintos.'}
 },
 {
 id:'evaluator-optimizer', mod:2, name:'Evaluator-Optimizer', origin:'Anthropic · Building Effective Agents',
@@ -131,9 +153,9 @@ demo:{input:'Redactar la sección "Decisiones de arquitectura" de un documento f
 ]},
 usar:[['Documentación formal','con criterios de calidad explícitos.'],['Traducción literaria o técnica','con evaluador de matices.'],['Generación de SQL o código','evaluador ejecuta y revisa.'],['Búsqueda iterativa','el evaluador decide si falta información.']],
 noUsar:['Si no puedes escribir criterios claros de "bueno".','Si la primera versión ya cumple en la mayoría de casos: mide antes de agregar iteraciones.'],
-riesgos:['Evaluador complaciente sin rúbrica.','Oscilación: corrige A, rompe B, corrige B, rompe A. Pide cambios mínimos.'],
+riesgos:['Evaluador complaciente sin rúbrica.','Oscilación: corrige A, rompe B, corrige B, rompe A. Pide cambios mínimos.','Costo y latencia se multiplican por iteración: fija un máximo y mide cuántas iteraciones suelen bastar.'],
 rel:['reflection','llm-judge','termination'],
-quiz:{q:'¿Qué ventaja tiene sobre Reflection?',o:['Es más barato','Separa roles y evita el autoengaño del generador','No necesita rúbrica'],ok:1,e:'Pero sigue necesitando rúbrica: sin ella el evaluador también es complaciente.'}
+quiz:{q:'¿Qué ventaja tiene sobre Reflection?',o:['Separa roles y evita el autoengaño del generador','Es más barato','No necesita rúbrica'],ok:0,e:'Pero sigue necesitando rúbrica: sin ella el evaluador también es complaciente.'}
 },
 {
 id:'llm-judge', mod:2, name:'LLM-as-a-Judge', origin:'Zheng et al. 2023 (MT-Bench)',
@@ -154,7 +176,7 @@ usar:[['Regresión de prompts en CI','cada cambio de prompt se mide.'],['Compara
 noUsar:['Como única verdad para decisiones críticas sin calibración humana.','Cuando existe una métrica exacta (el test pasa, el JSON valida): úsala, es gratis y no tiene sesgos.'],
 riesgos:['Sesgos de posición, longitud y autopreferencia.','Rúbricas vagas ("¿es buena?") producen puntajes ruidosos.','Juez y sistema del mismo modelo: ciegos a los mismos errores.'],
 rel:['evaluator-optimizer','reflection','guardrails'],
-quiz:{q:'¿Cómo mitigas el sesgo de posición del juez?',o:['Subiendo la temperatura','Evaluando A/B en ambos órdenes','Usando respuestas más largas'],ok:1,e:'Si el ganador cambia al invertir el orden, el juicio no es confiable (empate).'}
+quiz:{q:'¿Cómo mitigas el sesgo de posición del juez?',o:['Evaluando A/B en ambos órdenes','Subiendo la temperatura','Usando respuestas más largas'],ok:0,e:'Si el ganador cambia al invertir el orden, el juicio no es confiable (empate).'}
 },
 {
 id:'subagents', mod:2, name:'Subagentes', origin:'Aislamiento de contexto · práctica de la industria',
@@ -166,13 +188,14 @@ edges:[['p','s1','delegar'],['p','s2','delegar'],['s1','r',''],['s2','r',''],['r
 demo:{input:'"¿Dónde se valida el formato de las muestras en este repo?"',steps:[
  {n:'p',k:'think',a:'Principal',t:'Explorar el repo llenaría mi contexto. Delego.'},
  {n:'s1',k:'act',a:'Subagente',t:'grep "validar" → 63 coincidencias, lee 22 archivos, ~85.000 tokens en SU contexto.'},
- {n:'r',k:'obs',a:'Resumen devuelto',t:'MuestraValidator.java (reglas), usado en 3 controllers; la validación de fecha está duplicada en ImportService.'},
- {n:'p',k:'sys',a:'Contexto del principal',t:'+450 tokens en lugar de +85.000.'},
- {n:'o',k:'out',a:'Principal',t:'Propone unificar la validación de fecha en MuestraValidator.'}
+ {n:'s2',k:'act',a:'Subagente 2 (en paralelo)',t:'15 búsquedas en docs y tickets → regla de negocio: la fecha de muestra no puede ser futura.'},
+ {n:'r',k:'obs',a:'Resúmenes devueltos',t:'MuestraValidator.java (reglas), usado en 3 controllers; la validación de fecha está duplicada en ImportService y no aplica la regla de fecha futura.'},
+ {n:'p',k:'sys',a:'Contexto del principal',t:'+700 tokens en lugar de ~110.000.'},
+ {n:'o',k:'out',a:'Principal',t:'Propone unificar la validación de fecha en MuestraValidator, incluyendo la regla de fecha futura.'}
 ]},
 usar:[['Exploración de codebases','buscar dónde está algo.'],['Investigación web','leer 20 páginas, devolver hallazgos.'],['Revisión independiente','un subagente sin el sesgo del contexto principal revisa el trabajo.'],['Tareas paralelas aisladas','cada una en su ventana.']],
 noUsar:['Si la subtarea necesita todo el contexto que el principal ya tiene: tendrías que copiarlo y no ganas nada.','Tareas cortas: crear el subagente cuesta más que hacerlas.'],
-riesgos:['Resúmenes que omiten justo el detalle importante: pide rutas, líneas y evidencias.','Subagentes que vuelven a delegar sin límite: fija la profundidad.'],
+riesgos:['Resúmenes que omiten justo el detalle importante: pide rutas, líneas y evidencias.','Subagentes que vuelven a delegar sin límite: fija la profundidad.','Costo total mayor: cada subagente consume su propia ventana aunque al principal le llegue poco.'],
 rel:['orchestrator-workers','compaction','context-offloading'],
 quiz:{q:'Según la cheatsheet, ¿cuál es la razón principal para usar multi-agente en la práctica?',o:['Especializar roles','Aislar contexto para no contaminar el hilo principal','Usar modelos distintos'],ok:1,e:'El contexto es el recurso más escaso; los subagentes lo protegen.'}
 },
@@ -195,6 +218,6 @@ usar:[['Pipelines de documentos','etapas que se activan por estado.'],['Sistemas
 noUsar:['Flujos estrictamente secuenciales y cortos: Prompt Chaining es más simple.','Cuando necesitas respuesta conversacional inmediata.'],
 riesgos:['Condiciones de carrera: dos agentes toman la misma tarea.','Estados huérfanos: un agente cae con la tarea tomada (usa timeouts de lock).','Difícil de razonar sin buena observabilidad.'],
 rel:['context-offloading','parallelization','memory'],
-quiz:{q:'¿Cómo se comunican los agentes en Blackboard?',o:['Mensajes directos','Leyendo y escribiendo un espacio compartido','A través de un orquestador LLM'],ok:1,e:'No se hablan entre sí; se coordinan por el estado de la pizarra.'}
+quiz:{q:'¿Cómo se comunican los agentes en Blackboard?',o:['Mensajes directos','A través de un orquestador LLM','Leyendo y escribiendo un espacio compartido'],ok:2,e:'No se hablan entre sí; se coordinan por el estado de la pizarra.'}
 }
 ];

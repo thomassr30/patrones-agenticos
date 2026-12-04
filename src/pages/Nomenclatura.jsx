@@ -14,6 +14,18 @@ const PAPERS = [
   ['CodeAct', 'Wang et al., 2024'],
   ['Orchestrator-Workers', 'Magentic-One, Microsoft Research, 2024'],
 ]
+// Citados en los capítulos, además de los de la cheatsheet
+const PAPERS_CURSO = [
+  ['Self-Consistency', 'Self-Consistency Improves Chain of Thought Reasoning, Wang et al., 2022', 'self-consistency'],
+  ['Plan-and-Execute', 'Plan-and-Solve Prompting, Wang et al., 2023', 'plan-execute'],
+  ['ReWOO', 'ReWOO: Decoupling Reasoning from Observations, Xu et al., 2023', 'rewoo'],
+  ['Agentic RAG', 'Retrieval-Augmented Generation, Lewis et al., 2020', 'agentic-rag'],
+  ['Group Chat / Debate', 'Improving Factuality and Reasoning in Language Models through Multiagent Debate, Du et al., 2023', 'group-chat'],
+  ['LLM-as-a-Judge', 'Judging LLM-as-a-Judge with MT-Bench, Zheng et al., 2023', 'llm-judge'],
+  ['Memory', 'CoALA: Cognitive Architectures for Language Agents, Sumers et al., 2023', 'memory'],
+  ['Memory', 'MemGPT: Towards LLMs as Operating Systems, Packer et al., 2023', 'memory'],
+  ['Compaction', 'Lost in the Middle, Liu et al., 2023', 'compaction'],
+]
 
 export default function Nomenclatura() {
   return (
@@ -36,7 +48,10 @@ export default function Nomenclatura() {
               </table>
             </div>
             <p style={{ marginTop: 14 }}>
-              MAF es la convergencia de AutoGen y Semantic Kernel, para Python y .NET. <b>Magentic</b> es el menos cableado a mano y el más caro: el manager LLM se invoca entre cada ejecución. Ojo: el paquete Python se reorganizó en la versión 1.2.0 con cambios que rompen compatibilidad, ya después de la 1.0; revisa la versión antes de copiar ejemplos.
+              MAF es la convergencia de AutoGen y Semantic Kernel, para Python y .NET. <b>Magentic</b> es el menos cableado a mano y el más caro: el manager LLM se invoca entre cada ejecución.
+            </p>
+            <p>
+              <b>Versiones.</b> MAF llegó a la 1.0 estable en abril de 2026, con las cinco orquestaciones estables en ambos SDK. Aun así, la API de Python siguió cambiando: la serie 1.2 (abril de 2026) trajo cambios incompatibles en las orquestaciones, y las versiones posteriores también han tenido ajustes que rompen compatibilidad. Antes de copiar un ejemplo, revisa la versión instalada y la <a href="https://learn.microsoft.com/en-us/agent-framework/support/upgrade/python-2026-significant-changes" target="_blank" rel="noopener noreferrer">guía oficial de cambios de Python</a>.
             </p>
           </div>
           <div>
@@ -55,10 +70,18 @@ export default function Nomenclatura() {
       <section className="band sec">
         <div className="wrap">
           <h2>Papers fundacionales</h2>
+          <h3>De la cheatsheet</h3>
           <div className="scroll">
             <table className="stack">
               <thead><tr><th>Patrón</th><th>Referencia</th></tr></thead>
               <tbody>{PAPERS.map((r) => <tr key={r[1]}><td data-l="Patrón"><b>{r[0]}</b></td><td data-l="Referencia">{r[1]}</td></tr>)}</tbody>
+            </table>
+          </div>
+          <h3 style={{ marginTop: 24 }}>Citados en los capítulos</h3>
+          <div className="scroll">
+            <table className="stack">
+              <thead><tr><th>Patrón</th><th>Referencia</th></tr></thead>
+              <tbody>{PAPERS_CURSO.map((r) => <tr key={r[1]}><td data-l="Patrón"><a href={'#' + r[2]}><b>{r[0]}</b></a></td><td data-l="Referencia">{r[1]}</td></tr>)}</tbody>
             </table>
           </div>
         </div>

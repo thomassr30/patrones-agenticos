@@ -32,7 +32,7 @@ usar:[
 noUsar:['Si la respuesta está en el conocimiento general del modelo y no cambia en el tiempo.','Si siempre llamas la misma función con los mismos pasos: llámala tú en código, sin que el modelo decida.'],
 riesgos:['Descripciones vagas → el modelo elige mal la herramienta. La descripción es parte del prompt.','Herramientas de escritura sin validación ni permisos acotados (ver Sandboxing y Approval Gates).','Demasiadas herramientas (50+) degradan la selección; agrúpalas o usa un Router.'],
 rel:['react','codeact','sandboxing','approval-gates'],
-quiz:{q:'¿Quién ejecuta realmente la función en Tool Use?',o:['El modelo, dentro de su red neuronal','Tu código (el runtime del agente)','El proveedor del LLM siempre'],ok:1,e:'El modelo solo emite una llamada estructurada; tu runtime valida, ejecuta y devuelve el resultado.'}
+quiz:{q:'¿Quién ejecuta realmente la función en Tool Use?',o:['Tu código (el runtime del agente)','El modelo, dentro de su red neuronal','El proveedor del LLM siempre'],ok:0,e:'El modelo solo emite una llamada estructurada; tu runtime valida, ejecuta y devuelve el resultado.'}
 },
 {
 id:'planning', mod:1, name:'Planning', origin:'Andrew Ng · patrones agénticos',
@@ -55,9 +55,9 @@ demo:{input:'Migrar el módulo de reportes de Java 8 a Java 17',steps:[
 ]},
 usar:[['Migraciones y refactors','muchos pasos con dependencias claras.'],['Informes y research','buscar → leer → comparar → redactar.'],['Onboarding de datos','validar, limpiar, cargar, verificar.'],['Tareas largas de agentes de código','que el plan quede escrito permite retomarlas.']],
 noUsar:['Tareas triviales de un paso: el overhead de planificar supera al beneficio.','Entornos tan cambiantes que el plan queda obsoleto al primer paso (ahí conviene ReAct).'],
-riesgos:['Planes demasiado finos (30 pasos) que consumen más de lo que ahorran.','Planificar sin conocer el entorno: el plan asume cosas falsas. Deja un paso de exploración primero.'],
+riesgos:['Planes demasiado finos (30 pasos) que consumen más de lo que ahorran.','Planificar sin conocer el entorno: el plan asume cosas falsas. Deja un paso de exploración primero.','Seguir un plan obsoleto: si un paso revela algo nuevo, el plan se actualiza; no se ejecuta a ciegas.'],
 rel:['react','plan-execute','rewoo','orchestrator-workers'],
-quiz:{q:'¿Cuándo NO conviene Planning?',o:['En una migración de 6 pasos','En una consulta de un solo paso','En un informe de investigación'],ok:1,e:'En tareas triviales el costo de planificar es mayor que el beneficio.'}
+quiz:{q:'¿Cuándo NO conviene Planning?',o:['En una migración de 6 pasos','En un informe de investigación','En una consulta de un solo paso'],ok:2,e:'En tareas triviales el costo de planificar es mayor que el beneficio.'}
 },
 {
 id:'reflection', mod:1, name:'Reflection', origin:'Self-Refine (Madaan 2023) · Reflexion (Shinn 2023)',
@@ -80,7 +80,7 @@ usar:[['Generación de código','con tests como señal objetiva.'],['Textos con 
 noUsar:['Sin rúbrica ni señal externa: el modelo se aprueba solo y gastas tokens en vano.','Cuando la primera respuesta ya es suficientemente buena y la latencia importa.'],
 riesgos:['Autoaprobación: el mismo modelo con el mismo contexto rara vez encuentra sus propios errores.','Bucle sin máximo de iteraciones (ver Termination).','Sobre-corrección: cambia cosas que estaban bien.'],
 rel:['evaluator-optimizer','llm-judge','termination'],
-quiz:{q:'¿Cuál es la principal debilidad de Reflection?',o:['Es muy lenta','El modelo tiende a aprobarse a sí mismo','No funciona con código'],ok:1,e:'Sin rúbrica concreta o señal externa, la autocrítica es complaciente. La solución es separar roles o usar tests.'}
+quiz:{q:'¿Cuál es la principal debilidad de Reflection?',o:['El modelo tiende a aprobarse a sí mismo','Es muy lenta','No funciona con código'],ok:0,e:'Sin rúbrica concreta o señal externa, la autocrítica es complaciente. La solución es separar roles o usar tests.'}
 },
 {
 id:'react', mod:1, name:'ReAct', origin:'Yao et al. 2022',
@@ -105,15 +105,15 @@ noUsar:['Si los pasos son siempre los mismos: Prompt Chaining es más barato y p
 riesgos:['Bucle infinito o repetitivo (llama la misma herramienta una y otra vez).','El historial crece en cada vuelta: el costo es cuadrático en tokens. Ver Compaction.','Observaciones enormes (un log de 5 MB) que llenan el contexto.'],
 rel:['plan-execute','rewoo','termination','compaction'],
 special:'cost',
-quiz:{q:'¿Qué agrega ReAct sobre Tool Use simple?',o:['Usa varios modelos','Intercala razonamiento explícito entre acciones y adapta el plan','Ejecuta en paralelo'],ok:1,e:'ReAct alterna Thought / Action / Observation, ajustando el siguiente paso según lo observado.'}
+quiz:{q:'¿Qué agrega ReAct sobre Tool Use simple?',o:['Usa varios modelos','Ejecuta en paralelo','Intercala razonamiento explícito entre acciones y adapta el plan'],ok:2,e:'ReAct alterna Thought / Action / Observation, ajustando el siguiente paso según lo observado.'}
 },
 {
-id:'prompt-chaining', mod:1, name:'Prompt Chaining', origin:'Anthropic · Building Effective Agents',
+id:'prompt-chaining', mod:1, name:'Prompt Chaining', origin:'Anthropic · Building Effective Agents · MAF Sequential',
 tag:'Cadena de pasos fijos con gates de validación opcionales entre ellos. El workflow más simple y, con frecuencia, el correcto.',
 idea:`La salida de una llamada al LLM es la entrada de la siguiente, en un orden que <b>tú</b> defines en código. Entre pasos puedes poner <i>gates</i>: validaciones programáticas que detienen la cadena si algo no cumple. No hay autonomía: es un workflow, no un agente. Y eso es una virtud: es barato, predecible, fácil de testear y depurar. Muchos sistemas montados como agentes funcionarían igual o mejor como cadena determinista. En MAF se llama <b>Sequential</b>.`,
 como:['Divide la tarea en etapas fijas, cada una con un prompt enfocado.','Pasa la salida de una etapa a la siguiente.','Agrega gates: validación de esquema, longitud, presencia de campos.','Si un gate falla: reintenta la etapa o detén la cadena.'],
 diag:{nodes:[['u','Entrada',0,1,'u'],['a','Extraer',1,1,'m'],['g','Gate 1:\n¿JSON válido?',2,1,'g'],['b','Redactar',3,1,'m'],['g2','Gate 2:\n¿pendientes?',4,1,'g'],['o','Salida',5,1,'o'],['x','Error /\nreintento',3,2,'h']],
-edges:[['u','a',''],['a','g',''],['g','b','ok'],['g','x','falla'],['b','g2',''],['g2','o','ok'],['g2','x','falla']]},
+edges:[['u','a',''],['a','g',''],['g','b','ok'],['g','x','falla'],['x','a','reintento'],['b','g2',''],['g2','o','ok'],['g2','x','falla']]},
 demo:{input:'Acta de reunión → correo de seguimiento',steps:[
  {n:'u',k:'user',a:'Entrada',t:'Transcripción de 40 minutos de reunión con el cliente.'},
  {n:'a',k:'act',a:'Paso 1 · Extraer',t:'{"acuerdos":[3], "pendientes":[{"tarea":"enviar diagrama","resp":"Thomas","fecha":"12-12"}]}'},
@@ -122,9 +122,20 @@ demo:{input:'Acta de reunión → correo de seguimiento',steps:[
  {n:'g2',k:'sys',a:'Gate 2',t:'¿Menciona todos los pendientes? ✓  ¿< 250 palabras? ✓'},
  {n:'o',k:'out',a:'Salida',t:'Correo listo para revisar. 2 llamadas al LLM, costo fijo, siempre el mismo camino.'}
 ]},
+alts:[{label:'Gate que falla',input:'Acta donde falta un responsable',steps:[
+ {n:'u',k:'user',a:'Entrada',t:'Transcripción donde un acuerdo quedó sin responsable explícito.'},
+ {n:'a',k:'act',a:'Paso 1 · Extraer',t:'{"pendientes":[{"tarea":"actualizar SLA","resp":null}]}'},
+ {n:'g',k:'warn',a:'Gate 1',t:'Pendiente sin responsable → no pasa.'},
+ {n:'x',k:'sys',a:'Reintento (1 de 1)',t:'Repite la extracción con la instrucción: "si no hay responsable, márcalo como POR_ASIGNAR".'},
+ {n:'a',k:'act',a:'Paso 1 · Extraer',t:'{"pendientes":[{"tarea":"actualizar SLA","resp":"POR_ASIGNAR"}]}'},
+ {n:'g',k:'sys',a:'Gate 1',t:'Schema OK ✓'},
+ {n:'b',k:'act',a:'Paso 2 · Redactar',t:'Correo con el pendiente destacado como "por asignar".'},
+ {n:'g2',k:'sys',a:'Gate 2',t:'Menciona todos los pendientes ✓'},
+ {n:'o',k:'out',a:'Salida',t:'El error se detectó en el gate, no en la bandeja del cliente.'}
+]}],
 usar:[['Documentos en etapas','esquema → borrador → revisión de estilo.'],['Extracción + transformación','PDF → JSON → SQL de carga.'],['Traducción con glosario','traducir → verificar términos → corregir.'],['Generación de tickets','resumen → clasificación → formato Jira.']],
-noUsar:['Cuando el número o tipo de pasos depende de la entrada y no se puede saber de antemano: ahí sí hace falta un agente.'],
-riesgos:['Errores que se propagan: un fallo en el paso 1 contamina todo. Por eso existen los gates.','Cadenas muy largas sin gates: difíciles de depurar.'],
+noUsar:['Cuando el número o tipo de pasos depende de la entrada y no se puede saber de antemano: ahí sí hace falta un agente.','Si a mitad de camino hay que conversar con el usuario o reaccionar a algo imprevisto: una cadena fija no puede desviarse.'],
+riesgos:['Errores que se propagan: un fallo en el paso 1 contamina todo. Por eso existen los gates.','Cadenas muy largas sin gates: difíciles de depurar.','Gates que validan con otro LLM en vez de código: agregan costo y dejan de ser deterministas.'],
 rel:['router','parallelization','guardrails','handoff'],
 quiz:{q:'¿Quién decide el orden de los pasos en Prompt Chaining?',o:['El LLM en runtime','El desarrollador, de antemano en código','Un orquestador LLM'],ok:1,e:'Es un workflow determinista. Si lo decidiera el agente en runtime sería Handoff u Orchestrator-Workers.'}
 },
@@ -148,11 +159,11 @@ demo:{input:'Preparar informe mensual de muestras del laboratorio',steps:[
  {n:'o',k:'out',a:'Resultado',t:'1 llamada al modelo grande + 4 al pequeño, frente a ~9 grandes con ReAct.'}
 ]},
 usar:[['Reportes periódicos','pasos estables, volumen alto, costo importa.'],['Pipelines de datos guiados','consultar, transformar, publicar.'],['Agentes con presupuesto','modelo caro solo para pensar, barato para hacer.']],
-noUsar:['Entornos muy dinámicos (debug, exploración) donde cada observación cambia el plan.'],
-riesgos:['El plan inicial se basa en supuestos; si son falsos, todo el trabajo se rehace.','Replan demasiado frecuente → terminas pagando como ReAct.'],
+noUsar:['Entornos muy dinámicos (debug, exploración) donde cada observación cambia el plan.','Tareas de uno o dos pasos: separar planner y executor duplica llamadas sin beneficio.'],
+riesgos:['El plan inicial se basa en supuestos; si son falsos, todo el trabajo se rehace.','Replan demasiado frecuente → terminas pagando como ReAct.','Un executor demasiado débil para pasos que requieren razonar: falla en silencio y el error aparece al final.'],
 rel:['react','rewoo','planning'],
 special:'cost',
-quiz:{q:'¿Qué gana Plan-and-Execute frente a ReAct?',o:['Adaptabilidad','Menor costo y más predictibilidad','Mejor razonamiento'],ok:1,e:'Menos llamadas al modelo caro, a cambio de adaptarse peor a sorpresas.'}
+quiz:{q:'¿Qué gana Plan-and-Execute frente a ReAct?',o:['Adaptabilidad','Mejor razonamiento','Menor costo y más predictibilidad'],ok:2,e:'Menos llamadas al modelo caro, a cambio de adaptarse peor a sorpresas.'}
 },
 {
 id:'rewoo', mod:1, name:'ReWOO', origin:'Reasoning WithOut Observation · Xu et al. 2023',
@@ -162,6 +173,7 @@ como:['<b>Planner</b>: una llamada → plan con placeholders.','<b>Worker</b>: e
 diag:{nodes:[['u','Pregunta',0,1,'u'],['p','Planner\n(1 llamada)',1,1,'m'],['w','Worker\n#E1 → #E2 → #E3',2,1,'t'],['s','Solver\n(1 llamada)',3,1,'m'],['o','Respuesta',4,1,'o']],
 edges:[['u','p',''],['p','w','plan con #E'],['w','s','evidencias'],['s','o','']]},
 demo:{input:'¿Qué región tuvo más muestras rechazadas y quién es su jefe de laboratorio?',steps:[
+ {n:'u',k:'user',a:'Pregunta',t:'¿Qué región tuvo más muestras rechazadas y quién es su jefe de laboratorio?'},
  {n:'p',k:'think',a:'Planner',t:'Plan: #E1 = sql("rechazos por región, top 1")\n#E2 = directorio.buscar(region=#E1.region, cargo="jefe lab")'},
  {n:'w',k:'act',a:'Worker #E1',t:'sql(...) → {"region":"Ñuble","rechazos":41}'},
  {n:'w',k:'act',a:'Worker #E2',t:'directorio.buscar(region="Ñuble", ...) → "María Soto"'},
@@ -169,11 +181,11 @@ demo:{input:'¿Qué región tuvo más muestras rechazadas y quién es su jefe de
  {n:'o',k:'out',a:'Respuesta',t:'Ñuble (41 rechazos). Jefa de laboratorio: María Soto. Total: 2 llamadas al LLM.'}
 ]},
 usar:[['Preguntas multi-salto predecibles','buscar A, con A buscar B.'],['Alto volumen con presupuesto','FAQ con consulta a sistemas.'],['Pipelines donde se audita el plan','el plan completo queda registrado antes de ejecutar.']],
-noUsar:['Si el resultado de una herramienta cambia qué herramienta usar después (ramificación): ReWOO no puede adaptarse sin replanificar.'],
-riesgos:['Una herramienta devuelve vacío y los pasos siguientes ejecutan con basura.','Placeholders mal resueltos (formato inesperado de #E1).'],
+noUsar:['Si el resultado de una herramienta cambia qué herramienta usar después (ramificación): ReWOO no puede adaptarse sin replanificar.','Cuando las herramientas son lentas o poco fiables y conviene decidir después de ver cada resultado.'],
+riesgos:['Una herramienta devuelve vacío y los pasos siguientes ejecutan con basura.','Placeholders mal resueltos (formato inesperado de #E1).','Un error temprano se propaga a todos los #E siguientes sin que nadie lo revise.'],
 rel:['plan-execute','react'],
 special:'cost',
-quiz:{q:'¿Por qué ReWOO consume menos tokens que ReAct?',o:['Usa un modelo más pequeño','No reinyecta el historial de observaciones en cada llamada','Comprime el prompt'],ok:1,e:'El planner escribe todo de una vez y el solver ve las evidencias solo al final: no hay bucle que reenvíe el historial.'}
+quiz:{q:'¿Por qué ReWOO consume menos tokens que ReAct?',o:['No reinyecta el historial de observaciones en cada llamada','Usa un modelo más pequeño','Comprime el prompt'],ok:0,e:'El planner escribe todo de una vez y el solver ve las evidencias solo al final: no hay bucle que reenvíe el historial.'}
 },
 {
 id:'codeact', mod:1, name:'CodeAct', origin:'Wang et al. 2024',
@@ -217,10 +229,10 @@ demo:{input:'Clasificar un ticket: ¿incidente, requerimiento o consulta?',steps
 ]},
 usar:[['Clasificación','tickets, sentimiento, categorías de documentos.'],['Matemática y lógica','problemas con un número como respuesta.'],['Extracción de un valor','fecha, monto, código.'],['Medir confianza','el desacuerdo es una señal barata de incertidumbre.']],
 noUsar:['Texto libre (resúmenes, correos): no hay respuestas idénticas que votar.','Cuando el modelo se equivoca de forma sistemática: votar repite el mismo error.'],
-riesgos:['Costo N× por consulta (aunque la latencia no crece si es en paralelo).','Normalización pobre: "Incidente." y "incidente" cuentan como votos distintos.'],
+riesgos:['Costo N× por consulta (aunque la latencia no crece si es en paralelo).','Normalización pobre: "Incidente." y "incidente" cuentan como votos distintos.','Rate limits: N llamadas simultáneas por consulta multiplican el uso de cuota.'],
 rel:['parallelization','escalation','tree-of-thoughts'],
 special:'vote',
-quiz:{q:'¿En qué tarea Self-Consistency aporta poco?',o:['Clasificar tickets','Redactar un correo','Resolver un cálculo'],ok:1,e:'En texto libre no hay respuestas iguales para contar votos.'}
+quiz:{q:'¿En qué tarea Self-Consistency aporta poco?',o:['Redactar un correo','Clasificar tickets','Resolver un cálculo'],ok:0,e:'En texto libre no hay respuestas iguales para contar votos.'}
 },
 {
 id:'tree-of-thoughts', mod:1, name:'Tree of Thoughts', origin:'Yao et al. 2023',
@@ -233,13 +245,14 @@ demo:{input:'Juego del 24 con 4, 9, 10, 13',steps:[
  {n:'r',k:'user',a:'Problema',t:'Usa 4, 9, 10, 13 con + − × ÷ para obtener 24.'},
  {n:'a',k:'think',a:'Proponer',t:'A: 13−9=4 → (4,4,10)  B: 10+13=23 → (4,9,23)  C: 4×9=36 → (10,13,36)'},
  {n:'b',k:'sys',a:'Evaluar',t:'A "probable" · C "quizás" · B "imposible" → se poda B.'},
- {n:'c1',k:'warn',a:'Explorar C',t:'36−13=23, 23+10=33 … ninguna combinación llega a 24 → backtrack.'},
+ {n:'c',k:'think',a:'Expandir C',t:'C es "quizás": se expande (10, 13, 36).'},
+ {n:'c1',k:'warn',a:'C.1',t:'36−13=23, 23+10=33 … ninguna combinación llega a 24 → backtrack.'},
  {n:'a',k:'think',a:'Explorar A',t:'(4,4,10): 10−4=6 → (4,6) → 4×6=24 ✓'},
  {n:'a1',k:'out',a:'Solución',t:'(10 − 4) × (13 − 9) = 24 · 9 llamadas al LLM frente a 1 de chain-of-thought.'}
 ]},
 usar:[['Puzzles y optimización combinatoria','planificación de horarios, asignaciones.'],['Diseño con alternativas','explorar 3 arquitecturas y descartar las inviables.'],['Investigación','donde el costo es secundario frente a la calidad.']],
-noUsar:['Casi cualquier aplicación de producción con presupuesto: Self-Consistency o Reflection dan buena parte del beneficio por una fracción del costo.'],
-riesgos:['Costo explosivo: k^profundidad nodos.','El evaluador LLM puntúa mal y poda la rama correcta.'],
+noUsar:['Casi cualquier aplicación de producción con presupuesto: Self-Consistency o Reflection dan buena parte del beneficio por una fracción del costo.','Si no hay forma de evaluar estados intermedios: sin un buen evaluador, ToT explora a ciegas.'],
+riesgos:['Costo explosivo: k^profundidad nodos.','El evaluador LLM puntúa mal y poda la rama correcta.','Sin límite de profundidad ni de nodos, el costo es impredecible (ver Termination).'],
 rel:['self-consistency','planning','termination'],
 quiz:{q:'¿Qué distingue Tree of Thoughts de Self-Consistency?',o:['ToT vota al final','ToT explora y poda estados intermedios con backtracking','ToT usa herramientas'],ok:1,e:'Self-Consistency genera cadenas completas independientes; ToT evalúa y ramifica en cada paso intermedio.'}
 },
@@ -251,6 +264,7 @@ como:['El agente analiza la pregunta: ¿necesita recuperar? ¿de qué fuente?','
 diag:{nodes:[['u','Pregunta',0,1,'u'],['a','Agente',1,1,'m'],['v','Vector store\n(manuales)',2,0,'d'],['s','SQL\n(datos)',2,2,'d'],['g','¿Relevante?',3,1,'g'],['o','Respuesta\ncon citas',4,1,'o']],
 edges:[['u','a',''],['a','v','buscar'],['a','s','consultar'],['v','g',''],['s','g',''],['g','a','reformular'],['g','o','sí']]},
 demo:{input:'¿Cuál es el plazo para informar un resultado positivo de plaga cuarentenaria?',steps:[
+ {n:'u',k:'user',a:'Pregunta',t:'¿Cuál es el plazo para informar un resultado positivo de plaga cuarentenaria?'},
  {n:'a',k:'think',a:'Agente',t:'Es normativa: busco en el vector store de procedimientos.'},
  {n:'v',k:'act',a:'Búsqueda 1',t:'"plazo informar resultado positivo" → 4 fragmentos sobre plazos de facturación.'},
  {n:'g',k:'warn',a:'Evaluación',t:'Relevancia baja: hablan de pagos, no de plagas.'},
@@ -259,10 +273,17 @@ demo:{input:'¿Cuál es el plazo para informar un resultado positivo de plaga cu
  {n:'g',k:'sys',a:'Evaluación',t:'Relevante y respaldado ✓'},
  {n:'o',k:'out',a:'Respuesta',t:'Según PR-LAB-014 §5.2, la notificación debe hacerse dentro de un plazo definido en ese punto [cita].'}
 ]},
+alts:[{label:'Pregunta de datos',input:'¿Cuántas muestras de agua llegaron este mes y cuántas siguen pendientes?',steps:[
+ {n:'u',k:'user',a:'Pregunta',t:'¿Cuántas muestras de agua llegaron este mes y cuántas siguen pendientes?'},
+ {n:'a',k:'think',a:'Agente',t:'Son cifras, no normativa: no busco en documentos, consulto SQL.'},
+ {n:'s',k:'act',a:'SQL',t:'SELECT estado, COUNT(*) FROM muestras WHERE tipo=\'agua\' AND mes=12 GROUP BY estado → recibidas 412 · pendientes 57'},
+ {n:'g',k:'sys',a:'Evaluación',t:'El resultado responde exactamente la pregunta ✓'},
+ {n:'o',k:'out',a:'Respuesta',t:'Este mes llegaron 412 muestras de agua; 57 siguen pendientes (fuente: tabla muestras, consulta de hoy).'}
+]}],
 usar:[['Asistentes sobre documentación interna','procedimientos, normativa, manuales.'],['Preguntas que cruzan fuentes','documento + base de datos.'],['Soporte de primer nivel','que debe decir "no lo sé" cuando no hay respaldo.']],
-noUsar:['Si las preguntas son homogéneas y el RAG clásico ya acierta: el agente agrega latencia y costo sin mejora.'],
-riesgos:['Bucles de reformulación: limita intentos.','Alucinar citas: verifica que cada cita exista en lo recuperado (Guardrail de salida).'],
+noUsar:['Si las preguntas son homogéneas y el RAG clásico ya acierta: el agente agrega latencia y costo sin mejora.','Cuando la latencia es crítica (autocompletado, voz): cada reformulación agrega una vuelta completa.'],
+riesgos:['Bucles de reformulación: limita intentos.','Alucinar citas: verifica que cada cita exista en lo recuperado (Guardrail de salida).','Índice desactualizado: el agente cita con seguridad información vencida. Guarda y muestra la fecha de indexación.'],
 rel:['tool-use','react','memory','guardrails'],
-quiz:{q:'¿Qué hace un Agentic RAG que un RAG clásico no?',o:['Usa embeddings','Decide si buscar, dónde, y reformula si los resultados son malos','Usa un modelo más grande'],ok:1,e:'La recuperación pasa a ser una decisión del agente y no un paso fijo del pipeline.'}
+quiz:{q:'¿Qué hace un Agentic RAG que un RAG clásico no?',o:['Usa embeddings','Usa un modelo más grande','Decide si buscar, dónde, y reformula si los resultados son malos'],ok:2,e:'La recuperación pasa a ser una decisión del agente y no un paso fijo del pipeline.'}
 }
 ];

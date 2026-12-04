@@ -1,12 +1,10 @@
 import { useEffect, useState } from 'react'
 import { ALL, BY, MODS } from '../data/index.js'
-import Diagram from '../components/Diagram.jsx'
-import Player from '../components/Player.jsx'
+import DemoLab from '../components/DemoLab.jsx'
 import CodeBlock from '../components/CodeBlock.jsx'
 import Quiz from '../components/Quiz.jsx'
 import Icon from '../components/Icon.jsx'
 import { LABS } from '../components/labs/index.js'
-import { useLocal } from '../lib/useLocal.js'
 import { examplesFor } from '../lib/examples.js'
 
 // Los campos `idea` y `como` contienen HTML de formato (<b>, <i>, <code>) escrito en src/data: contenido propio y estático.
@@ -31,14 +29,10 @@ function useSpy(ids) {
 }
 
 export default function Pattern({ p, done, toggle }) {
-  const [i, setI] = useState(-1)
-  const [playing, setPlaying] = useState(false)
-  const [speed, setSpeed] = useLocal('cpa-speed', 1)
   const m = MODS[p.mod - 1]
   const idx = ALL.indexOf(p)
   const prv = ALL[idx - 1]
   const nxt = ALL[idx + 1]
-  const S = p.demo.steps
   const lab = p.special && LABS[p.special]
   const isDone = done.has(p.id)
 
@@ -78,10 +72,7 @@ export default function Pattern({ p, done, toggle }) {
 
       <section className="band" id="demo">
         <div className="wrap">
-          <div className="lab">
-            <Diagram diag={p.diag} active={i >= 0 ? S[i].n : null} prev={i > 0 ? S[i - 1].n : null} />
-            <Player demo={p.demo} i={i} setI={setI} playing={playing} setPlaying={setPlaying} speed={speed} setSpeed={setSpeed} />
-          </div>
+          <DemoLab diag={p.diag} demo={p.demo} alts={p.alts} />
         </div>
       </section>
 
@@ -134,7 +125,7 @@ export default function Pattern({ p, done, toggle }) {
       <section className={'band sec' + (lab ? ' alt' : '')} id="codigo">
         <div className="wrap">
           <h2>Implementación de referencia</h2>
-          <p className="note">El mismo patrón en Node.js, Go, Python y Java. <code>llm()</code> representa una llamada a cualquier proveedor (ver convenciones en Inicio). Son fragmentos ilustrativos: las funciones auxiliares se omiten.</p>
+          <p className="note">El mismo patrón en TypeScript (Node.js), Go, Python y Java. <code>llm()</code> representa una llamada a cualquier proveedor (ver convenciones en Inicio). Son fragmentos ilustrativos: las funciones auxiliares se omiten.</p>
           <CodeBlock examples={examplesFor(p.id)} />
         </div>
       </section>

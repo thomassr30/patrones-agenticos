@@ -14,10 +14,10 @@ func NewBreaker() *CircuitBreaker {
 	return &CircuitBreaker{MaxIter: 15, MaxRepet: 3, MaxDur: 2 * time.Minute, MaxUSD: 0.5, t0: time.Now()}
 }
 
-func (b *CircuitBreaker) Check(llamada ToolCall, costo float64) error {
+func (b *CircuitBreaker) Check(paso Step, costo float64) error {
 	b.iter++
 	b.usd += costo
-	b.ultimas = append(b.ultimas, firma(llamada))
+	b.ultimas = append(b.ultimas, firma(paso))
 	if len(b.ultimas) > b.MaxRepet {
 		b.ultimas = b.ultimas[1:]
 	}
@@ -35,7 +35,7 @@ func (b *CircuitBreaker) Check(llamada ToolCall, costo float64) error {
 }
 
 func Resolver(ctx context.Context, tarea string) (string, error) {
-	res, err := ReActConHook(ctx, tarea, NewBreaker().Check)
+	res, err := ReAct(ctx, tarea, ReActOpts{Tools: Tools, MaxPasos: 50, OnStep: NewBreaker().Check})
 	var c Corte
 	if errors.As(err, &c) {
 		return fallback(ctx, tarea, string(c)) // ver Escalation / Fallback

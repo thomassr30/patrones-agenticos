@@ -12,6 +12,10 @@ import Pattern from './pages/Pattern.jsx'
 import Nomenclatura from './pages/Nomenclatura.jsx'
 import Criterio from './pages/Criterio.jsx'
 import Examen from './pages/Examen.jsx'
+import Protocolos from './pages/Protocolos.jsx'
+import Produccion from './pages/Produccion.jsx'
+import Integrador from './pages/Integrador.jsx'
+import Glosario from './pages/Glosario.jsx'
 
 const typing = (el) => el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable)
 
@@ -26,7 +30,9 @@ export default function App() {
   useEffect(() => {
     setMenu(false)
     if (BY[hash]) setLast(hash)
-    document.title = BY[hash] ? `${BY[hash].name} · Patrones agénticos` : 'Patrones de IA agéntica'
+    const extra = { protocolos: 'MCP y A2A', produccion: 'Producción', 'caso-integrador': 'Caso integrador', glosario: 'Glosario', nomenclatura: 'Nomenclatura', criterio: 'Criterio', examen: 'Examen final' }
+    const t = BY[hash]?.name || extra[hash]
+    document.title = t ? `${t} · Patrones agénticos` : 'Patrones de IA agéntica'
   }, [hash]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Atajos: Ctrl/Cmd+K busca; ← → cambian de patrón
@@ -49,6 +55,10 @@ export default function App() {
   else if (hash === 'nomenclatura') page = <Nomenclatura />
   else if (hash === 'criterio') page = <Criterio />
   else if (hash === 'examen') page = <Examen />
+  else if (hash === 'protocolos') page = <Protocolos />
+  else if (hash === 'produccion') page = <Produccion />
+  else if (hash === 'caso-integrador') page = <Integrador />
+  else if (hash === 'glosario') page = <Glosario />
   else page = <Home done={done} last={last} />
 
   return (

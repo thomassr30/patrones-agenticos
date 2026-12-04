@@ -1,6 +1,6 @@
 # Patrones de IA agéntica
 
-Curso interactivo con los 29 patrones de la cheatsheet de IA agéntica, organizado en 6 fases. Cada capítulo incluye la idea, un diagrama animado con una demostración paso a paso, código de referencia en Node.js, Go, Python y Java, dónde usarlo, cuándo no, riesgos y una pregunta de comprobación.
+Curso interactivo con los 29 patrones de la cheatsheet de IA agéntica, organizado en 7 fases. Cada capítulo incluye la idea, un diagrama animado con una demostración paso a paso, código de referencia en TypeScript, Go, Python y Java, dónde usarlo, cuándo no, riesgos y una pregunta de comprobación.
 
 ## Contenido
 
@@ -11,7 +11,8 @@ Curso interactivo con los 29 patrones de la cheatsheet de IA agéntica, organiza
 | 3 | Control y seguridad | Human-in-the-Loop, Approval Gates, Guardrails, Termination / Circuit Breaker, Escalation / Fallback, Sandboxing |
 | 4 | Contexto y memoria | Memory, Compaction / Context Pruning, Context Offloading |
 | 5 | Nomenclatura | Equivalencias MAF ↔ industria, confusiones frecuentes, papers |
-| 6 | Criterio y examen | Asistente de decisión, pares que se confunden, examen de 29 preguntas |
+| 6 | Criterio y examen | Asistente de decisión, pares que se confunden, examen final (37 preguntas) |
+| 7 | Complementos | MCP y A2A, producción (observabilidad y costo, con calculadora), caso integrador, glosario |
 
 Ocho capítulos traen un laboratorio interactivo: costo de ReAct vs Plan-and-Execute vs ReWOO, votación de Self-Consistency, clasificador de Router, latencia de Parallelization, política de Approval Gates, guardrail con detección de RUT, circuit breaker y ventana de contexto con compactación.
 
@@ -53,18 +54,19 @@ No hace falta ningún binario nativo para desarrollar ni compilar. Vite queda fi
 
 ```
 src/
-  data/            contenido del curso: un archivo por módulo (modulo1.js ... modulo4.js)
-  examples/        ejemplos de código por lenguaje: node/*.mjs, go/*.go, python/*.py, java/*.java
+  data/            contenido del curso: un archivo por módulo (modulo1.js ... modulo4.js) y complementos.js
+  examples/        ejemplos de código por lenguaje: typescript/*.ts, go/*.go, python/*.py, java/*.java
   components/
     TopBar.jsx     barra superior: búsqueda, progreso y tema (sistema, claro, oscuro)
     Palette.jsx    buscador de patrones (Ctrl K o /)
     Rail.jsx       índice lateral con módulos plegables; cajón en móvil
+    DemoLab.jsx    demo completa: diagrama + reproductor + selector de rutas
     Diagram.jsx    diagrama SVG del patrón; un punto recorre la arista activa
     Player.jsx     reproductor de la demostración: paso atrás/adelante y velocidad
     CodeBlock.jsx  código con pestañas de lenguaje, números de línea, resaltado y botón copiar
     Quiz.jsx, Icon.jsx, ui.jsx
     labs/          los 8 laboratorios interactivos
-  pages/           Home, Pattern, Nomenclatura, Criterio, Examen
+  pages/           Home, Pattern, Nomenclatura, Criterio, Examen, Protocolos, Produccion, Integrador, Glosario
   lib/             layout del diagrama, resaltado, hooks (hash, ancho, progreso, tema, localStorage)
   styles.css       identidad visual: azul Oxford, magenta y un color por módulo
 ```
@@ -75,10 +77,12 @@ Cada patrón tiene su implementación de referencia en cuatro lenguajes, en `src
 
 | Lenguaje | Carpeta | Convenciones |
 |---|---|---|
-| Node.js 20+ (ESM) | `node/*.mjs` | `async/await`, `llm(input, { tools, schema })` |
+| TypeScript 5+ (Node.js 20+, ESM) | `typescript/*.ts` | tipos explícitos, `async/await`, `llm(input, { tools, schema })` |
 | Go 1.22+ | `go/*.go` | `context.Context`, `LLM(ctx, Req{...}) (Resp, error)` |
 | Python 3.11+ | `python/*.py` | `llm(prompt, tools=..., response_format=...)` |
 | Java 21+ | `java/*.java` | records, virtual threads, `llm.call(Req.of(...))` |
+
+Los complementos agregan `mcp-server` y `otel-span` en los cuatro lenguajes, y `json/agent-card.json`.
 
 Son fragmentos ilustrativos: muestran el patrón y omiten imports y funciones auxiliares, así que no se compilan por sí solos. El lenguaje elegido en las pestañas se recuerda en todo el curso.
 
@@ -98,6 +102,7 @@ Cada patrón es un objeto en `src/data/moduloN.js`:
 - `idea`, `como`: texto; admiten `<b>`, `<i>` y `<code>` (se insertan como HTML, solo contenido propio).
 - `diag`: nodos `[id, etiqueta, columna, fila, tipo]` y aristas `[desde, hacia, etiqueta]`. Tipos: `u` entrada, `m` modelo, `t` herramienta, `d` datos, `h` humano/alerta, `g` control, `o` salida.
 - `demo.steps`: `{ n: nodo, k: tipo, a: actor, t: texto }`, con `k` en `user | think | act | obs | sys | warn | out`.
+- `alts` (opcional): rutas alternativas de la demo, `[{ label, input, steps }]`; aparecen como selector de ruta sobre el diagrama. Cada paso debe seguir una flecha del diagrama.
 - `usar`, `noUsar`, `riesgos`, `rel`, `quiz`.
 - El código va en `src/examples/<lenguaje>/<id>.<ext>` (uno por lenguaje). Si falta un lenguaje, su pestaña no aparece. `_conv.*` contiene las convenciones (`llm()`) que se muestran en Inicio.
 - `special` (opcional): clave de un laboratorio en `src/components/labs/index.js`.

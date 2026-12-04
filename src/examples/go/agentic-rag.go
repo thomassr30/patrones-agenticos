@@ -7,7 +7,7 @@ Si los resultados no responden la pregunta, reformula con términos técnicos
 o cambia de fuente. Si tras 3 intentos no hay respaldo, dilo.`
 
 func AgenticRAG(ctx context.Context, pregunta string) (string, error) {
-	return ReActCon(ctx, sistemaRAG+pregunta, ragTools, 6)
+	return ReAct(ctx, sistemaRAG+pregunta, ReActOpts{Tools: ragTools, MaxPasos: 6})
 }
 
 type Hit struct {

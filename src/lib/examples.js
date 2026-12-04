@@ -3,10 +3,11 @@
 const files = import.meta.glob('../examples/*/*', { query: '?raw', import: 'default', eager: true })
 
 export const LANGS = [
-  { id: 'node', label: 'Node.js', ext: 'mjs' },
+  { id: 'typescript', label: 'TypeScript', ext: 'ts' },
   { id: 'go', label: 'Go', ext: 'go' },
   { id: 'python', label: 'Python', ext: 'py' },
   { id: 'java', label: 'Java', ext: 'java' },
+  { id: 'json', label: 'JSON', ext: 'json' }, // solo para artefactos como la Agent Card de A2A
 ]
 
 // Devuelve { node: '...', go: '...', ... } solo con los lenguajes que tienen archivo

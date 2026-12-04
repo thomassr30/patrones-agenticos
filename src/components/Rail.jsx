@@ -39,6 +39,14 @@ export default function Rail({ cur, done, open }) {
         )
       })}
       <div className="mod end">
+        <button disabled style={{ cursor: 'default' }}><span className="sw" style={{ background: '#ff4d8d' }} /><span className="t">Complementos</span></button>
+        <ol>
+          {[['protocolos', 'MCP y A2A'], ['produccion', 'Producción: observabilidad y costo'], ['caso-integrador', 'Caso integrador'], ['glosario', 'Glosario']].map(([id, t]) => (
+            <li key={id}><a href={'#' + id} className={cur === id ? 'on' : ''}>{t}</a></li>
+          ))}
+        </ol>
+      </div>
+      <div className="mod end">
         <button disabled style={{ cursor: 'default' }}><span className="sw" style={{ background: 'var(--ink)' }} /><span className="t">Cierre</span></button>
         <ol>
           {[['nomenclatura', 'Nomenclatura y equivalencias'], ['criterio', 'Criterio: qué patrón elegir'], ['examen', 'Examen final']].map(([id, t]) => (

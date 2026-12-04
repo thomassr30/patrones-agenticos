@@ -7,7 +7,7 @@ class AgenticRag {
         o cambia de fuente. Si tras 3 intentos no hay respaldo, dilo.""";
 
     String agenticRag(Llm llm, String pregunta) {
-        return new ReAct().react(llm, SISTEMA + pregunta, TOOLS, 6);
+        return new ReAct().react(llm, SISTEMA + pregunta, TOOLS, 6, null);
     }
 
     record Hit(String id, String fuente, double score, String texto) {}

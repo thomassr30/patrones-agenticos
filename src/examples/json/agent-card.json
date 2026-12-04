@@ -1,0 +1,17 @@
+{
+  "name": "Agente de normativa del laboratorio",
+  "description": "Responde preguntas sobre procedimientos y plazos del laboratorio, siempre con la cita del documento.",
+  "version": "1.0.0",
+  "capabilities": { "streaming": true },
+  "defaultInputModes": ["text/plain"],
+  "defaultOutputModes": ["text/plain", "application/json"],
+  "skills": [
+    {
+      "id": "consulta-normativa",
+      "name": "Consulta de normativa",
+      "description": "Busca en los procedimientos internos y responde citando documento y sección.",
+      "tags": ["normativa", "plazos", "procedimientos"],
+      "examples": ["¿Qué plazo tengo para entregar una contramuestra?"]
+    }
+  ]
+}

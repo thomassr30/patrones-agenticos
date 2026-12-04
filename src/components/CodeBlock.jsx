@@ -17,9 +17,9 @@ function lines(code, lang) {
 const KEY = 'cpa-lang'
 const readLang = () => {
   try {
-    return JSON.parse(localStorage.getItem(KEY)) || 'node'
+    return JSON.parse(localStorage.getItem(KEY)) || 'typescript'
   } catch {
-    return 'node'
+    return 'typescript'
   }
 }
 

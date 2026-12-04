@@ -25,6 +25,8 @@ const DOCS = [
   ['Anthropic: Building Effective Agents', 'https://www.anthropic.com/engineering/building-effective-agents'],
   ['Azure Architecture Center: patrones de agentes', 'https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/ai-agent-design-patterns'],
   ['MAF: overview', 'https://learn.microsoft.com/en-us/agent-framework/overview/'],
+  ['MAF: orquestaciones', 'https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/'],
+  ['MAF: cambios significativos de Python 2026', 'https://learn.microsoft.com/en-us/agent-framework/support/upgrade/python-2026-significant-changes'],
   ['MAF: repositorio', 'https://github.com/microsoft/agent-framework'],
   ['MAF: blog del equipo', 'https://devblogs.microsoft.com/agent-framework/'],
 ]

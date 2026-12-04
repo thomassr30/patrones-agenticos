@@ -12,7 +12,9 @@ demo:{input:'Dos sesiones separadas por una semana',steps:[
  {n:'x',k:'act',a:'Extractor',t:'semántica: {ambiente_pruebas: "qa-lab-02"} · episódica: {fecha: lunes, "migración de ambiente"}'},
  {n:'h',k:'sys',a:'Almacén',t:'Hecho guardado con fuente y fecha.'},
  {n:'r',k:'act',a:'Sesión 2 (lunes siguiente)',t:'Al iniciar, recupera hechos relevantes para "correr pruebas de integración".'},
- {n:'s',k:'out',a:'Agente',t:'Ejecuta en qa-lab-02 sin que el usuario lo repita.'}
+ {n:'s',k:'act',a:'Agente',t:'Ejecuta en qa-lab-02 sin que el usuario lo repita.'},
+ {n:'x',k:'act',a:'Al cerrar la sesión 2',t:'Extrae un episodio: "lunes 8: pruebas de integración OK en qa-lab-02, 3 fallos corregidos".'},
+ {n:'e',k:'out',a:'Episódica',t:'Queda con fecha: la próxima vez el agente sabe qué pasó y cuándo, no solo qué es verdad.'}
 ]},
 usar:[['Asistentes personales','preferencias y contexto del usuario.'],['Agentes de proyecto','decisiones tomadas, convenciones del repo (CLAUDE.md, AGENTS.md).'],['Soporte','historial del cliente sin preguntar todo de nuevo.'],['Agentes de larga duración','que retoman trabajo días después.']],
 noUsar:['Tareas sin estado (una traducción, una clasificación aislada).','Cuando la memoria podría guardar datos sensibles sin consentimiento: diseña qué nunca se guarda.'],
@@ -23,7 +25,7 @@ quiz:{q:'"El servidor de QA es qa-lab-02" es memoria…',o:['Episódica','Semán
 {
 id:'compaction', mod:4, name:'Compaction / Context Pruning', origin:'Práctica de la industria · agentes de larga duración',
 tag:'Resumir o podar el historial cuando la ventana se llena. Separa un agente de demo de uno que sobrevive sesiones largas.',
-idea:`En un bucle agéntico el contexto crece en cada vuelta: pensamientos, llamadas, resultados de herramientas. Tarde o temprano se llena, y antes de eso la calidad ya cae (el modelo atiende peor a lo que está en el medio de contextos largos) y el costo se dispara. <b>Pruning</b> elimina lo prescindible (resultados viejos de herramientas, salidas ya procesadas). <b>Compaction</b> reemplaza un tramo del historial por un resumen que conserva decisiones, estado y pendientes. Se dispara por umbral (p. ej. al 75 % de la ventana).`,
+idea:`En un bucle agéntico el contexto crece en cada vuelta: pensamientos, llamadas, resultados de herramientas. Tarde o temprano se llena, y antes de eso la calidad ya cae (el modelo atiende peor a lo que está en el medio de contextos largos; Liu et al., 2023, <i>Lost in the Middle</i>) y el costo se dispara. <b>Pruning</b> elimina lo prescindible (resultados viejos de herramientas, salidas ya procesadas). <b>Compaction</b> reemplaza un tramo del historial por un resumen que conserva decisiones, estado y pendientes. Se dispara por umbral (p. ej. al 75 % de la ventana).`,
 como:['Mide tokens en cada vuelta.','Al pasar el umbral: poda primero lo barato (salidas de herramientas antiguas → "[resultado omitido, ver archivo X]").','Si no basta: resume el tramo antiguo con un prompt que preserve objetivo, decisiones, estado de archivos, errores y pendientes.','Conserva intactos: instrucciones del sistema, objetivo y los últimos N turnos.'],
 diag:{nodes:[['c','Contexto\ncreciendo',0,1,'d'],['u','¿> 75 %?',1,1,'g'],['p','Podar\nsalidas viejas',2,0,'t'],['s','Resumir\ntramo antiguo',2,2,'m'],['n','Contexto\ncompacto',3,1,'o']],
 edges:[['c','u',''],['u','p','sí'],['p','s','no basta'],['p','n',''],['s','n','']]},
@@ -35,7 +37,7 @@ demo:{input:'Usa la demo interactiva para ver la ventana llenarse',steps:[
  {n:'n',k:'out',a:'Resultado',t:'41.000 tokens. El agente sigue con la tarea sin olvidar las decisiones.'}
 ]},
 usar:[['Agentes de código','sesiones de horas.'],['Chats de soporte largos','con muchas idas y vueltas.'],['Cualquier bucle ReAct','con herramientas que devuelven mucho texto.']],
-noUsar:['Conversaciones cortas: resumir pierde detalle sin necesidad.'],
+noUsar:['Conversaciones cortas: resumir pierde detalle sin necesidad.','Cuando el detalle exacto importa (auditoría, contratos): resume solo si el original queda respaldado en archivos (Context Offloading).'],
 riesgos:['El resumen pierde el detalle crítico (un nombre de archivo, un número de línea). Combínalo con Context Offloading.','Compactar demasiado tarde: la calidad ya había caído.','Resúmenes de resúmenes que se degradan.'],
 rel:['context-offloading','memory','subagents','react'],
 special:'compact',
@@ -47,9 +49,11 @@ tag:'Sacar estado a archivos o almacenamiento externo y dejar solo referencias e
 idea:`En vez de mantener todo en la ventana, el agente escribe en archivos su plan, notas, resultados intermedios y datos grandes, y conserva en contexto solo la ruta y un resumen de una línea. Cuando lo necesita, vuelve a leer la parte precisa. Funciona como la libreta de un ingeniero: no memorizas el log de 5 MB, lo guardas y anotas "error en línea 4.210". Combinado con Compaction, permite sesiones que en la práctica no tienen límite de largo, y el estado sobrevive incluso a un reinicio.`,
 como:['Las salidas grandes de herramientas se guardan en archivo; al modelo vuelve ruta + tamaño + extracto.','El agente mantiene un PLAN.md / NOTAS.md / PROGRESO.md que actualiza.','Herramientas de lectura acotada: leer líneas X–Y, buscar en archivo.','Al reanudar (o tras compactar), el agente relee sus notas.'],
 diag:{nodes:[['m','Agente\n(contexto pequeño)',0,1,'m'],['f1','PLAN.md',1,0,'d'],['f2','resultado_sql.csv\n(48 MB)',2,1,'d'],['f3','NOTAS.md',1,2,'d'],['r','Referencias\nen contexto',3,1,'o']],
-edges:[['m','f1','escribe'],['m','f2','guarda'],['m','f3','anota'],['f3','m','relee'],['f2','r','ruta + resumen'],['r','m','']]},
+edges:[['m','f1','escribe'],['f1','m','relee'],['m','f2','guarda'],['m','f3','anota'],['f3','m','relee'],['f2','r','ruta + resumen'],['r','m','']]},
 demo:{input:'Consulta que devuelve 300.000 filas',steps:[
- {n:'m',k:'act',a:'Agente',t:'sql("SELECT * FROM resultados WHERE año=2026")'},
+ {n:'m',k:'think',a:'Agente',t:'Tarea larga: primero dejo el plan por escrito.'},
+ {n:'f1',k:'act',a:'PLAN.md',t:'1) consultar resultados 2026  2) detectar outliers  3) informe'},
+ {n:'m',k:'act',a:'Agente (relee el plan)',t:'sql("SELECT * FROM resultados WHERE año=2026")'},
  {n:'f2',k:'sys',a:'Runtime',t:'Salida 48 MB → guardada en /work/resultado_sql.csv'},
  {n:'r',k:'obs',a:'Al contexto vuelve',t:'"300.112 filas, 14 columnas, guardado en /work/resultado_sql.csv. Primeras 5 filas: …" (~300 tokens)'},
  {n:'m',k:'think',a:'Agente',t:'Detecta outliers en el extracto; lo anoto para no depender del contexto.'},
@@ -57,9 +61,9 @@ demo:{input:'Consulta que devuelve 300.000 filas',steps:[
  {n:'m',k:'out',a:'Más tarde (tras compactar)',t:'Relee NOTAS.md y abre solo esas 20 filas del CSV. Nunca cargó 48 MB al contexto.'}
 ]},
 usar:[['Análisis de datos','resultados grandes en CSV, no en contexto.'],['Agentes de código','plan y progreso en archivos.'],['Tareas de varios días','el estado sobrevive reinicios.'],['Coordinación','los archivos son también la pizarra de un Blackboard.']],
-noUsar:['Si los datos son pequeños y se usan enseguida: escribir y leer agrega pasos innecesarios.'],
-riesgos:['El agente olvida que existe el archivo: pide releer notas en el sistema y tras compactar.','Archivos con datos sensibles sin limpieza al final de la sesión.'],
+noUsar:['Si los datos son pequeños y se usan enseguida: escribir y leer agrega pasos innecesarios.','Si no hay almacenamiento seguro para datos sensibles: escribirlos a disco puede crear una copia que nadie limpia.'],
+riesgos:['El agente olvida que existe el archivo: pide releer notas en el sistema y tras compactar.','Archivos con datos sensibles sin limpieza al final de la sesión.','Referencias que quedan inválidas si los archivos se mueven o se limpian entre sesiones.'],
 rel:['compaction','blackboard','memory','subagents'],
-quiz:{q:'¿Qué queda en el contexto con Context Offloading?',o:['Todo el contenido, comprimido','Referencias (ruta) y un resumen breve','Nada'],ok:1,e:'El contenido vive afuera; el contexto guarda punteros y extractos.'}
+quiz:{q:'¿Qué queda en el contexto con Context Offloading?',o:['Referencias (ruta) y un resumen breve','Todo el contenido, comprimido','Nada'],ok:0,e:'El contenido vive afuera; el contexto guarda punteros y extractos.'}
 }
 ];
