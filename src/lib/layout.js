@@ -70,7 +70,7 @@ export function layoutDiagram(d, W) {
       py = -py
     }
     let off = rev ? 24 : 0
-    if (hits(A, B)) off = Math.abs(px) * nw / 2 + Math.abs(py) * nh / 2 + 30
+    if (hits(A, B)) off = 2 * (Math.abs(px) * nw / 2 + Math.abs(py) * nh / 2) + 28 // la curva se separa la mitad del punto de control
     const cx = mx + px * off
     const cy = my + py * off
     const [x1, y1] = clip(A, cx - A.x, cy - A.y)

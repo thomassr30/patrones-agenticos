@@ -20,7 +20,7 @@ export default function Nomenclatura() {
     <>
       <section className="band hero">
         <div className="wrap">
-          <div className="kick"><span className="chip"><b style={{ background: 'var(--ink)' }} />Fase 5</span></div>
+          <div className="kick"><span className="chip"><b style={{ background: '#ff4d8d' }} />Fase 5</span></div>
           <h1>Nomenclatura y equivalencias</h1>
           <p className="tag">El mismo patrón tiene nombres distintos según el framework o el artículo. Saber traducirlos evita discusiones de diseño que en realidad son de vocabulario.</p>
         </div>

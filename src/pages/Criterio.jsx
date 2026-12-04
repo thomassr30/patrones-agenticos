@@ -49,6 +49,7 @@ function Decision() {
   return (
     <div className="panel dec">
       <div className="crumbs">Asistente de decisión · pregunta {path.length}</div>
+      <div className="trail" aria-hidden="true">{[0, 1, 2, 3, 4].map((k) => <i key={k} className={k < path.length ? 'on' : ''} />)}</div>
       <div className="q">{n.q}</div>
       <div className="ans">
         {n.o.map(([l, t]) => (
@@ -65,7 +66,7 @@ export default function Criterio() {
     <>
       <section className="band hero">
         <div className="wrap">
-          <div className="kick"><span className="chip"><b style={{ background: 'var(--ink)' }} />Fase 6</span></div>
+          <div className="kick"><span className="chip"><b style={{ background: '#ff4d8d' }} />Fase 6</span></div>
           <h1>Criterio: el patrón más simple que funciona</h1>
           <p className="tag">Empieza por la solución más simple y agrega complejidad agéntica solo cuando mejora resultados medibles. Si la tarea se resuelve con una función, escribe la función.</p>
           <div className="lab">

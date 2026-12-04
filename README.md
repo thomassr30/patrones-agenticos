@@ -19,7 +19,7 @@ Ocho capítulos traen un laboratorio interactivo: costo de ReAct vs Plan-and-Exe
 
 ## Uso local
 
-Requiere Node.js 18 o superior.
+Requiere Node.js 20.19 o superior.
 
 ```bash
 npm install
@@ -27,6 +27,19 @@ npm run dev       # servidor de desarrollo en http://localhost:5173
 npm run build     # genera dist/
 npm run preview   # sirve dist/ para revisarlo
 ```
+
+### Equipos con Control de aplicaciones de Windows (WDAC / AppLocker)
+
+En equipos institucionales la política de seguridad puede bloquear binarios nativos de `node_modules` (error `ERR_DLOPEN_FAILED` en `rollup.win32-x64-msvc.node`). Por eso `package.json` reemplaza Rollup y esbuild por sus versiones WebAssembly mediante `overrides`:
+
+```json
+"overrides": {
+  "rollup": "npm:@rollup/wasm-node@4.69.3",
+  "esbuild": "npm:esbuild-wasm@0.28.2"
+}
+```
+
+No hace falta ningún binario nativo para desarrollar ni compilar. Vite queda fijado en la serie 7: la versión 8 usa Rolldown, que también es nativo.
 
 ## Publicar en GitHub Pages
 
@@ -42,15 +55,26 @@ npm run preview   # sirve dist/ para revisarlo
 src/
   data/            contenido del curso: un archivo por módulo (modulo1.js ... modulo4.js)
   components/
-    Diagram.jsx    diagrama SVG del patrón, resalta el paso activo
-    Player.jsx     reproductor de la demostración paso a paso
-    CodeBlock.jsx  código con resaltado y botón copiar
-    Quiz.jsx, Rail.jsx, ui.jsx
+    TopBar.jsx     barra superior: búsqueda, progreso y tema (sistema, claro, oscuro)
+    Palette.jsx    buscador de patrones (Ctrl K o /)
+    Rail.jsx       índice lateral con módulos plegables; cajón en móvil
+    Diagram.jsx    diagrama SVG del patrón; un punto recorre la arista activa
+    Player.jsx     reproductor de la demostración: paso atrás/adelante y velocidad
+    CodeBlock.jsx  código con números de línea, resaltado y botón copiar
+    Quiz.jsx, Icon.jsx, ui.jsx
     labs/          los 8 laboratorios interactivos
   pages/           Home, Pattern, Nomenclatura, Criterio, Examen
-  lib/             layout del diagrama, resaltado, hooks (hash, ancho, progreso)
-  styles.css
+  lib/             layout del diagrama, resaltado, hooks (hash, ancho, progreso, tema, localStorage)
+  styles.css       identidad visual: azul Oxford, magenta y un color por módulo
 ```
+
+### Atajos
+
+| Tecla | Acción |
+|---|---|
+| `Ctrl K` o `/` | Buscar un patrón |
+| `←` `→` | Patrón anterior o siguiente |
+| `↑` `↓` `Enter` `Esc` | Moverse, abrir y cerrar en el buscador |
 
 ### Agregar o editar un patrón
 
@@ -63,7 +87,7 @@ Cada patrón es un objeto en `src/data/moduloN.js`:
 - `code`, `usar`, `noUsar`, `riesgos`, `rel`, `quiz`.
 - `special` (opcional): clave de un laboratorio en `src/components/labs/index.js`.
 
-El progreso del alumno se guarda en `localStorage` del navegador.
+El progreso, el último patrón visitado, el tema, la velocidad de la demo y los módulos plegados se guardan en `localStorage` del navegador.
 
 ## Fuentes
 
