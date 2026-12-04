@@ -13,19 +13,6 @@ demo:{input:'"Me cobraron dos veces el análisis de suelo"',steps:[
  {n:'b',k:'act',a:'Especialista',t:'buscar_orden(8812) → 2 cargos de $45.000 el mismo día.'},
  {n:'o',k:'out',a:'Respuesta',t:'Confirmado el doble cargo; se generó solicitud de nota de crédito (pendiente de aprobación).'}
 ]},
-code:`CATEGORIAS = {
-  "soporte":     "Errores, caídas, accesos, problemas técnicos del sistema.",
-  "facturacion": "Cobros, pagos, notas de crédito, órdenes de compra.",
-  "normativa":   "Procedimientos, plazos legales, requisitos de muestras.",
-  "otro":        "Cualquier otra cosa."}
-
-def router(consulta):
-    r = llm_pequeño(f"Clasifica en una de {list(CATEGORIAS)}.\\n"
-                    f"Definiciones: {CATEGORIAS}\\nConsulta: {consulta}",
-                    response_format=Clasificacion)   # {categoria, confianza}
-    if r.confianza < 0.7:
-        r.categoria = "otro"
-    return ESPECIALISTAS[r.categoria](consulta)      # el router se retira`,
 usar:[['Mesa de ayuda','soporte, facturación, normativa, RR.HH.'],['Ahorro de costos','preguntas simples a un modelo barato, complejas a uno grande.'],['Multilenguaje o multi-producto','un especialista por dominio.']],
 noUsar:['Si las categorías se solapan mucho o una consulta requiere varios especialistas a la vez (usa Orchestrator-Workers).','Si un único prompt maneja bien todo: un router es una llamada y un punto de fallo más.'],
 riesgos:['Fronteras difusas: "no puedo pagar porque el sistema da error" ¿es soporte o facturación? Define reglas de desempate.','Sin categoría "otro": todo se fuerza a una categoría equivocada.'],
@@ -49,25 +36,6 @@ demo:{input:'Conversación que cambia de tema',steps:[
  {n:'f',k:'act',a:'Facturación (activo)',t:'Veo la factura 2231 con RUT 76.xxx-2; el correcto termina en -K. Inicio refacturación.'},
  {n:'f',k:'out',a:'Estado',t:'Facturación retiene el control hasta que termine o transfiera de nuevo.'}
 ]},
-code:`soporte = Agent(name="Soporte", instructions="...", tools=[reset_password])
-facturacion = Agent(name="Facturación", instructions="...", tools=[refacturar])
-
-def transfer_to_facturacion():
-    """Úsala si el usuario habla de cobros, facturas o pagos."""
-    return facturacion                       # devolver un Agent = handoff
-
-soporte.tools.append(transfer_to_facturacion)
-triage = Agent(name="Triage", tools=[transfer_to_soporte, transfer_to_facturacion])
-
-def run(agente, msgs):
-    while True:
-        r = llm(agente.instructions, msgs, tools=agente.tools)
-        for call in r.tool_calls:
-            out = ejecutar(call)
-            if isinstance(out, Agent):
-                agente = out                 # cambia el agente activo
-        if r.es_final:
-            return agente, r.text`,
 usar:[['Atención al cliente conversacional','temas que cambian a mitad de la conversación.'],['Escalado a humano','como un handoff más del grafo.'],['Flujos con especialistas pares','sin jerarquía central.']],
 noUsar:['Si siempre se sigue el mismo orden: Prompt Chaining.','Si necesitas una visión global que combine resultados de varios agentes: Orchestrator-Workers.'],
 riesgos:['Ping-pong: A transfiere a B y B devuelve a A. Limita transferencias por conversación.','Pérdida de contexto si el historial se filtra mal al transferir.'],
@@ -91,17 +59,6 @@ demo:{input:'Agregar exportación a Excel en 3 módulos del sistema',steps:[
  {n:'o',k:'think',a:'Orquestador',t:'Nueva subtarea no prevista: sanitizar celdas que empiezan con =, +, -, @.'},
  {n:'s',k:'out',a:'Síntesis',t:'3 módulos exportan, 1 util compartido, 1 riesgo corregido. 11 llamadas al orquestador.'}
 ]},
-code:`def orquestador(tarea, max_rondas=8):
-    ledger = {"tarea": tarea, "hecho": [], "pendiente": []}
-    for ronda in range(max_rondas):
-        plan = llm_grande(f"Estado: {ledger}\\n¿Qué subtareas lanzar ahora? "
-                          "JSON [{tipo, instruccion}] o [] si terminaste.")
-        if not plan.subtareas:
-            break
-        with ThreadPoolExecutor() as ex:
-            res = ex.map(lambda s: WORKERS[s.tipo](s.instruccion), plan.subtareas)
-        ledger["hecho"] += [resumir(r, 500) for r in res]   # solo resúmenes
-    return llm_grande(f"Sintetiza la respuesta final: {ledger}")`,
 usar:[['Cambios de código en varios archivos','no sabes cuántos hasta explorar.'],['Investigación abierta','varias fuentes y ángulos.'],['Tareas complejas de análisis','donde aparecen subtareas imprevistas.']],
 noUsar:['Si las subtareas son siempre las mismas: Parallelization (sectioning) o Prompt Chaining, mucho más baratos.','Tareas simples: el overhead de coordinación es enorme.'],
 riesgos:['El más caro de los multi-agente.','El orquestador pierde el hilo si recibe resultados crudos enormes: exige resúmenes a los workers.','Workers duplicando trabajo por instrucciones ambiguas.'],
@@ -123,17 +80,6 @@ demo:{input:'Revisar un Pull Request de 600 líneas',steps:[
  {n:'s',k:'sys',a:'Síntesis',t:'Prioriza seguridad > rendimiento > estilo y fusiona las sugerencias.'},
  {n:'o',k:'out',a:'Informe',t:'Latencia ≈ la rama más lenta (9 s) en vez de la suma (24 s).'}
 ]},
-code:`import asyncio
-
-REVISORES = {"seguridad": P_SEG, "rendimiento": P_REND, "estilo": P_ESTILO}
-
-async def revisar(diff):
-    tareas = [allm(p + diff) for p in REVISORES.values()]          # sectioning
-    res = await asyncio.wait_for(asyncio.gather(*tareas), timeout=60)
-    hallazgos = dict(zip(REVISORES, res))
-    # Las ramas no se conocen: la síntesis resuelve contradicciones
-    return await allm("Fusiona estos hallazgos. Si se contradicen, prioriza "
-                      "seguridad > rendimiento > estilo:\\n" + json.dumps(hallazgos))`,
 usar:[['Revisión de código o documentos','varios ángulos a la vez.'],['Guardrails en paralelo','un modelo responde mientras otro revisa la entrada.'],['Procesar lotes','100 documentos independientes.'],['Evaluación con múltiples jueces','voting.']],
 noUsar:['Si las subtareas dependen unas de otras.','Si varias ramas escriben sobre el mismo recurso (mismo archivo, misma fila) sin coordinación: colisiones.'],
 riesgos:['Contradicciones entre ramas.','Rate limits del proveedor al lanzar 50 llamadas a la vez.','Costo: misma cantidad de tokens, solo menos latencia.'],
@@ -157,21 +103,6 @@ demo:{input:'¿Exponemos la API de resultados a laboratorios externos?',steps:[
  {n:'m',k:'sys',a:'Moderador',t:'Pide a Seguridad listar condiciones verificables para aprobar la fase 1.'},
  {n:'h',k:'out',a:'Cierre',t:'Decisión con 3 condiciones explícitas. 7 turnos (máximo 10).'}
 ]},
-code:`agentes = {"arquitecto": P_ARQ, "seguridad": P_SEG, "negocio": P_NEG}
-
-def group_chat(tema, max_turnos=10):
-    hilo = [("moderador", tema)]
-    for turno in range(max_turnos):
-        quien = llm_pequeño(f"¿Quién debe hablar ahora? {list(agentes)}\\n"
-                            f"Hilo: {hilo[-6:]}")            # selector LLM
-        msg = llm(agentes[quien], hilo)
-        hilo.append((quien, msg))
-        if "DECISIÓN:" in msg:                            # término explícito
-            return hilo
-        if es_cortesia_vacia(hilo[-3:]):                  # antibucle
-            hilo.append(("moderador", "Sin acuerdos vacíos: lista condiciones "
-                                      "verificables o un desacuerdo concreto."))
-    return resumir_desacuerdos(hilo)`,
 usar:[['Revisión de diseño multi-rol','arquitectura, seguridad, negocio.'],['Debate para mejorar razonamiento','dos posturas, un juez.'],['Lluvia de ideas estructurada','con un crítico que filtra.']],
 noUsar:['Si basta con una crítica: Evaluator-Optimizer es más barato.','Si los "roles" son el mismo modelo con el mismo prompt: es teatro, no diversidad.'],
 riesgos:['Bucles de cortesía infinita.','El hilo compartido crece rápido: costo y contexto.','Convergencia prematura hacia la opinión del primer agente.'],
@@ -193,21 +124,6 @@ demo:{input:'Redactar la sección "Decisiones de arquitectura" de un documento f
  {n:'g',k:'act',a:'Optimizer v3',t:'Agrega: "dependencia del clúster on-premise para escalar".'},
  {n:'o',k:'out',a:'Aprobada',t:'6/6 en la iteración 3.'}
 ]},
-code:`RUBRICA = [
-  ("contexto",      "¿Explica el problema que motivó la decisión?"),
-  ("alternativas",  "¿Nombra al menos una alternativa y por qué se descartó?"),
-  ("consecuencias", "¿Incluye una consecuencia negativa o trade-off?")]
-
-def evaluator_optimizer(tarea, max_iter=4, umbral=6):
-    propuesta = llm(OPTIMIZER, tarea)
-    for i in range(max_iter):
-        ev = llm(EVALUATOR.format(rubrica=RUBRICA), propuesta,
-                 response_format=Evaluacion)      # {puntos, por_criterio, corregir}
-        if ev.puntos >= umbral:
-            return propuesta
-        propuesta = llm(OPTIMIZER, f"{tarea}\\nCorrige SOLO esto: {ev.corregir}"
-                                    f"\\nVersión anterior:\\n{propuesta}")
-    return propuesta, ev   # devuelve también la última evaluación`,
 usar:[['Documentación formal','con criterios de calidad explícitos.'],['Traducción literaria o técnica','con evaluador de matices.'],['Generación de SQL o código','evaluador ejecuta y revisa.'],['Búsqueda iterativa','el evaluador decide si falta información.']],
 noUsar:['Si no puedes escribir criterios claros de "bueno".','Si la primera versión ya cumple en la mayoría de casos: mide antes de agregar iteraciones.'],
 riesgos:['Evaluador complaciente sin rúbrica.','Oscilación: corrige A, rompe B, corrige B, rompe A. Pide cambios mínimos.'],
@@ -229,21 +145,6 @@ demo:{input:'Pipeline de CI tras cambiar el prompt del asistente',steps:[
  {n:'r',k:'warn',a:'CI',t:'Fidelidad media 4,1 (v13: 4,5) < umbral 4,3 → PR bloqueado.'},
  {n:'r',k:'out',a:'Resultado',t:'Se detecta la regresión antes de producción.'}
 ]},
-code:`JUEZ = """Evalúa la RESPUESTA frente a la REFERENCIA.
-Fidelidad (1-5): 5 = todo lo afirmado está en la referencia;
-                 3 = un detalle no respaldado; 1 = contradice la referencia.
-Primero razona en 'analisis', luego da 'puntaje'. JSON."""
-
-def test_calidad():
-    casos = cargar("evals/casos.jsonl")
-    puntajes = []
-    for c in casos:
-        salida = sistema(c["entrada"])
-        v = llm(JUEZ, {"respuesta": salida, "referencia": c["referencia"]},
-                model="modelo-juez", temperature=0, response_format=Veredicto)
-        puntajes.append(v.puntaje)
-    media = sum(puntajes) / len(puntajes)
-    assert media >= 4.3, f"Regresión de fidelidad: {media:.2f}"`,
 usar:[['Regresión de prompts en CI','cada cambio de prompt se mide.'],['Comparar modelos','antes de migrar a uno más barato.'],['Monitoreo en producción','muestrear 1 % del tráfico y puntuar.'],['Componente de Evaluator-Optimizer','el juez es el evaluador.']],
 noUsar:['Como única verdad para decisiones críticas sin calibración humana.','Cuando existe una métrica exacta (el test pasa, el JSON valida): úsala, es gratis y no tiene sesgos.'],
 riesgos:['Sesgos de posición, longitud y autopreferencia.','Rúbricas vagas ("¿es buena?") producen puntajes ruidosos.','Juez y sistema del mismo modelo: ciegos a los mismos errores.'],
@@ -264,16 +165,6 @@ demo:{input:'"¿Dónde se valida el formato de las muestras en este repo?"',step
  {n:'p',k:'sys',a:'Contexto del principal',t:'+450 tokens en lugar de +85.000.'},
  {n:'o',k:'out',a:'Principal',t:'Propone unificar la validación de fecha en MuestraValidator.'}
 ]},
-code:`def lanzar_subagente(objetivo, tools, max_palabras=300):
-    sub_ctx = [{"role": "user", "content":
-        f"{objetivo}\\nResponde en ≤{max_palabras} palabras con rutas y "
-        "líneas concretas. No incluyas contenido completo de archivos."}]
-    resultado = react_loop(sub_ctx, tools=tools, max_pasos=25)  # su propia ventana
-    return resultado.final_text        # el sub_ctx se descarta
-
-# Expuesto al agente principal como una herramienta más:
-TOOLS_PRINCIPAL = [editar_archivo, correr_tests,
-    tool(lanzar_subagente, desc="Úsala para exploraciones que leerían muchos archivos")]`,
 usar:[['Exploración de codebases','buscar dónde está algo.'],['Investigación web','leer 20 páginas, devolver hallazgos.'],['Revisión independiente','un subagente sin el sesgo del contexto principal revisa el trabajo.'],['Tareas paralelas aisladas','cada una en su ventana.']],
 noUsar:['Si la subtarea necesita todo el contexto que el principal ya tiene: tendrías que copiarlo y no ganas nada.','Tareas cortas: crear el subagente cuesta más que hacerlas.'],
 riesgos:['Resúmenes que omiten justo el detalle importante: pide rutas, líneas y evidencias.','Subagentes que vuelven a delegar sin límite: fija la profundidad.'],
@@ -295,24 +186,6 @@ demo:{input:'Procesamiento de resultados de laboratorio',steps:[
  {n:'c',k:'act',a:'Informe',t:'Ve #540 y #551 VALIDADO → genera informes PDF.'},
  {n:'bb',k:'out',a:'Resultado',t:'4 agentes coordinados sin mensajes directos. Agregar un agente "facturación" no toca a los demás.'}
 ]},
-code:`AGENTES = [
-  ("EXTRAIDO",  agente_validacion),
-  ("VALIDADO",  agente_informe),
-  ("ALERTA",    agente_alertas)]
-
-def ciclo():
-    while True:
-        for estado, agente in AGENTES:
-            # tomar una tarea de forma atómica para evitar doble trabajo
-            item = db.execute("""UPDATE pizarra SET tomado_por=%s
-                WHERE id = (SELECT id FROM pizarra WHERE estado=%s
-                            AND tomado_por IS NULL LIMIT 1 FOR UPDATE SKIP LOCKED)
-                RETURNING *""", (agente.__name__, estado))
-            if item:
-                nuevo = agente(item)               # puede llamar a un LLM
-                db.update(item.id, estado=nuevo.estado, datos=nuevo.datos,
-                          tomado_por=None)
-        time.sleep(1)`,
 usar:[['Pipelines de documentos','etapas que se activan por estado.'],['Sistemas que crecen','agregar especialistas sin rediseñar.'],['Agentes de larga duración','el estado sobrevive reinicios.'],['Agentes de código','que se coordinan vía archivos (TODO.md, PROGRESS.md).']],
 noUsar:['Flujos estrictamente secuenciales y cortos: Prompt Chaining es más simple.','Cuando necesitas respuesta conversacional inmediata.'],
 riesgos:['Condiciones de carrera: dos agentes toman la misma tarea.','Estados huérfanos: un agente cae con la tarea tomada (usa timeouts de lock).','Difícil de razonar sin buena observabilidad.'],

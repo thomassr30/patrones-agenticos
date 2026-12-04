@@ -7,6 +7,7 @@ import Quiz from '../components/Quiz.jsx'
 import Icon from '../components/Icon.jsx'
 import { LABS } from '../components/labs/index.js'
 import { useLocal } from '../lib/useLocal.js'
+import { examplesFor } from '../lib/examples.js'
 
 // Los campos `idea` y `como` contienen HTML de formato (<b>, <i>, <code>) escrito en src/data: contenido propio y estático.
 const Html = ({ as: T = 'span', html, ...rest }) => <T {...rest} dangerouslySetInnerHTML={{ __html: html }} />
@@ -133,8 +134,8 @@ export default function Pattern({ p, done, toggle }) {
       <section className={'band sec' + (lab ? ' alt' : '')} id="codigo">
         <div className="wrap">
           <h2>Implementación de referencia</h2>
-          <p className="note">Python ilustrativo. <code>llm()</code> representa una llamada a cualquier proveedor (ver convenciones en Inicio).</p>
-          <CodeBlock code={p.code} />
+          <p className="note">El mismo patrón en Node.js, Go, Python y Java. <code>llm()</code> representa una llamada a cualquier proveedor (ver convenciones en Inicio). Son fragmentos ilustrativos: las funciones auxiliares se omiten.</p>
+          <CodeBlock examples={examplesFor(p.id)} />
         </div>
       </section>
 

@@ -14,25 +14,6 @@ demo:{input:'Dos sesiones separadas por una semana',steps:[
  {n:'r',k:'act',a:'Sesión 2 (lunes siguiente)',t:'Al iniciar, recupera hechos relevantes para "correr pruebas de integración".'},
  {n:'s',k:'out',a:'Agente',t:'Ejecuta en qa-lab-02 sin que el usuario lo repita.'}
 ]},
-code:`class Memoria:
-    def __init__(self, db):
-        self.db = db
-    def recordar(self, consulta, k=5):
-        hechos = self.db.hechos.buscar(consulta, k=k)          # semántica
-        episodios = self.db.episodios.buscar(consulta, k=3)    # episódica
-        return formatear(hechos, episodios)
-    def consolidar(self, transcripcion):
-        nuevos = llm(EXTRAER_HECHOS, transcripcion, response_format=Hechos)
-        for h in nuevos.hechos:
-            previo = self.db.hechos.get(h.clave)
-            if previo and previo.valor != h.valor:
-                h.nota = f"antes: {previo.valor}"              # conserva historia
-            self.db.hechos.upsert(h)
-        self.db.episodios.add(resumir(transcripcion), fecha=hoy())
-
-def iniciar_sesion(usuario, primer_msg):
-    contexto = mem.recordar(primer_msg)
-    return [{"role": "system", "content": SISTEMA + "\\nContexto previo:\\n" + contexto}]`,
 usar:[['Asistentes personales','preferencias y contexto del usuario.'],['Agentes de proyecto','decisiones tomadas, convenciones del repo (CLAUDE.md, AGENTS.md).'],['Soporte','historial del cliente sin preguntar todo de nuevo.'],['Agentes de larga duración','que retoman trabajo días después.']],
 noUsar:['Tareas sin estado (una traducción, una clasificación aislada).','Cuando la memoria podría guardar datos sensibles sin consentimiento: diseña qué nunca se guarda.'],
 riesgos:['Memoria envenenada: un hecho falso guardado se repite para siempre.','Recuperar demasiado: el contexto se llena de recuerdos irrelevantes.','Privacidad: qué se guarda, quién lo ve, cómo se borra.'],
@@ -52,23 +33,6 @@ demo:{input:'Usa la demo interactiva para ver la ventana llenarse',steps:[
  {n:'s',k:'act',a:'Resumen',t:'Turnos 1–30 → "Objetivo: X. Hecho: A, B. Decidido: usar POI. Pendiente: tests de C. Error conocido: locale."'},
  {n:'n',k:'out',a:'Resultado',t:'41.000 tokens. El agente sigue con la tarea sin olvidar las decisiones.'}
 ]},
-code:`UMBRAL = 0.75
-RESUMEN = """Resume la conversación para continuar el trabajo. Conserva:
-objetivo, decisiones y su porqué, archivos modificados, errores encontrados,
-pendientes. Omite exploración que no llevó a nada."""
-
-def compactar(msgs, ventana):
-    if tokens(msgs) < UMBRAL * ventana:
-        return msgs
-    sistema, cuerpo, recientes = msgs[0], msgs[1:-8], msgs[-8:]
-    # 1) pruning barato: salidas de herramientas viejas
-    cuerpo = [podar(m) if m["role"] == "tool" else m for m in cuerpo]
-    if tokens([sistema, *cuerpo, *recientes]) < UMBRAL * ventana:
-        return [sistema, *cuerpo, *recientes]
-    # 2) compaction: resumen del tramo antiguo
-    resumen = llm(RESUMEN, cuerpo)
-    return [sistema, {"role": "user", "content": f"[Resumen previo]\\n{resumen}"},
-            *recientes]`,
 usar:[['Agentes de código','sesiones de horas.'],['Chats de soporte largos','con muchas idas y vueltas.'],['Cualquier bucle ReAct','con herramientas que devuelven mucho texto.']],
 noUsar:['Conversaciones cortas: resumir pierde detalle sin necesidad.'],
 riesgos:['El resumen pierde el detalle crítico (un nombre de archivo, un número de línea). Combínalo con Context Offloading.','Compactar demasiado tarde: la calidad ya había caído.','Resúmenes de resúmenes que se degradan.'],
@@ -90,25 +54,6 @@ demo:{input:'Consulta que devuelve 300.000 filas',steps:[
  {n:'f3',k:'act',a:'Agente',t:'Anota en NOTAS.md: "outliers en columna ph, filas 18.220–18.240".'},
  {n:'m',k:'out',a:'Más tarde',t:'Lee solo esas 20 filas cuando las necesita. Nunca cargó 48 MB al contexto.'}
 ]},
-code:`LIMITE = 4000  # caracteres que se devuelven directo
-
-def con_offloading(tool_fn):
-    def wrapper(**kwargs):
-        out = tool_fn(**kwargs)
-        texto = out if isinstance(out, str) else json.dumps(out, default=str)
-        if len(texto) <= LIMITE:
-            return texto
-        ruta = WORK / f"{tool_fn.__name__}_{uuid4().hex[:6]}.txt"
-        ruta.write_text(texto)
-        return (f"Salida de {len(texto):,} caracteres guardada en {ruta}. "
-                f"Extracto:\\n{texto[:800]}\\n…\\n"
-                "Usa leer_archivo(ruta, desde, hasta) o buscar_en_archivo().")
-    return wrapper
-
-sql = con_offloading(sql)
-
-SISTEMA += """Mantén /work/PLAN.md y /work/NOTAS.md actualizados.
-Antes de continuar una tarea, léelos."""`,
 usar:[['Análisis de datos','resultados grandes en CSV, no en contexto.'],['Agentes de código','plan y progreso en archivos.'],['Tareas de varios días','el estado sobrevive reinicios.'],['Coordinación','los archivos son también la pizarra de un Blackboard.']],
 noUsar:['Si los datos son pequeños y se usan enseguida: escribir y leer agrega pasos innecesarios.'],
 riesgos:['El agente olvida que existe el archivo: pide releer notas en el sistema y tras compactar.','Archivos con datos sensibles sin limpieza al final de la sesión.'],

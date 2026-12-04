@@ -1,17 +1,8 @@
 import { ALL, BY, MODS } from '../data/index.js'
 import Icon from '../components/Icon.jsx'
 import CodeBlock from '../components/CodeBlock.jsx'
+import { examplesFor } from '../lib/examples.js'
 
-const CONV = `# Convenciones usadas en todos los ejemplos del curso
-def llm(prompt_o_mensajes, tools=None, model="modelo-principal",
-        temperature=0.0, response_format=None):
-    """Una llamada a un LLM (Anthropic, OpenAI, Azure OpenAI, local...).
-    Devuelve un objeto con .text, .tool_calls, .stop_reason
-    o, si se pasa response_format (Pydantic), un objeto validado."""
-    ...
-
-llm_grande = lambda *a, **k: llm(*a, model="modelo-razonamiento", **k)
-llm_pequeño = lambda *a, **k: llm(*a, model="modelo-rapido", **k)`
 
 const FASES = [
   ['tool-use', 'Agente único', 'Empieza por Tool Use, Prompt Chaining y ReAct: son la base de todo.'],
@@ -93,7 +84,7 @@ export default function Home({ done, last }) {
               <li><b>Demostración animada.</b> Un caso realista (laboratorio, soporte, código) recorre el diagrama paso a paso, con velocidad ajustable.</li>
               <li><b>La idea y cómo funciona</b>, con el origen académico o industrial del patrón.</li>
               <li><b>Laboratorio interactivo</b> en los patrones donde un número cambia la decisión: costo, latencia, votos, límites, ventana de contexto.</li>
-              <li><b>Código de referencia</b> en Python, independiente del framework.</li>
+              <li><b>Código de referencia</b> en Node.js, Go, Python y Java, independiente del framework.</li>
               <li><b>Dónde se usa, cuándo no, riesgos</b> y con qué se combina.</li>
               <li><b>Una pregunta</b> para comprobar, y un examen final con las {ALL.length}.</li>
             </ol>
@@ -116,11 +107,11 @@ export default function Home({ done, last }) {
           <div>
             <h2>Convenciones del código</h2>
             <p>
-              Los ejemplos usan una función <code>llm()</code> genérica para que el patrón se vea sin el ruido de un SDK concreto. Para llevarlos a producción, reemplázala por el cliente de tu proveedor y agrega manejo de errores, logs y métricas.
+              Cada ejemplo está en Node.js, Go, Python y Java, y el lenguaje que elijas se mantiene en todo el curso. Todos usan una función <code>llm()</code> genérica para que el patrón se vea sin el ruido de un SDK concreto. Para llevarlos a producción, reemplázala por el cliente de tu proveedor y agrega manejo de errores, logs y métricas.
             </p>
             <p className="note">Atajos del curso: <kbd>Ctrl K</kbd> buscar · <kbd>←</kbd> <kbd>→</kbd> patrón anterior o siguiente.</p>
           </div>
-          <CodeBlock code={CONV} />
+          <CodeBlock examples={examplesFor('_conv')} />
         </div>
       </section>
     </>

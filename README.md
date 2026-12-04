@@ -1,6 +1,6 @@
 # Patrones de IA agéntica
 
-Curso interactivo con los 29 patrones de la cheatsheet de IA agéntica, organizado en 6 fases. Cada capítulo incluye la idea, un diagrama animado con una demostración paso a paso, código de referencia en Python, dónde usarlo, cuándo no, riesgos y una pregunta de comprobación.
+Curso interactivo con los 29 patrones de la cheatsheet de IA agéntica, organizado en 6 fases. Cada capítulo incluye la idea, un diagrama animado con una demostración paso a paso, código de referencia en Node.js, Go, Python y Java, dónde usarlo, cuándo no, riesgos y una pregunta de comprobación.
 
 ## Contenido
 
@@ -54,19 +54,33 @@ No hace falta ningún binario nativo para desarrollar ni compilar. Vite queda fi
 ```
 src/
   data/            contenido del curso: un archivo por módulo (modulo1.js ... modulo4.js)
+  examples/        ejemplos de código por lenguaje: node/*.mjs, go/*.go, python/*.py, java/*.java
   components/
     TopBar.jsx     barra superior: búsqueda, progreso y tema (sistema, claro, oscuro)
     Palette.jsx    buscador de patrones (Ctrl K o /)
     Rail.jsx       índice lateral con módulos plegables; cajón en móvil
     Diagram.jsx    diagrama SVG del patrón; un punto recorre la arista activa
     Player.jsx     reproductor de la demostración: paso atrás/adelante y velocidad
-    CodeBlock.jsx  código con números de línea, resaltado y botón copiar
+    CodeBlock.jsx  código con pestañas de lenguaje, números de línea, resaltado y botón copiar
     Quiz.jsx, Icon.jsx, ui.jsx
     labs/          los 8 laboratorios interactivos
   pages/           Home, Pattern, Nomenclatura, Criterio, Examen
   lib/             layout del diagrama, resaltado, hooks (hash, ancho, progreso, tema, localStorage)
   styles.css       identidad visual: azul Oxford, magenta y un color por módulo
 ```
+
+### Ejemplos de código
+
+Cada patrón tiene su implementación de referencia en cuatro lenguajes, en `src/examples/`:
+
+| Lenguaje | Carpeta | Convenciones |
+|---|---|---|
+| Node.js 20+ (ESM) | `node/*.mjs` | `async/await`, `llm(input, { tools, schema })` |
+| Go 1.22+ | `go/*.go` | `context.Context`, `LLM(ctx, Req{...}) (Resp, error)` |
+| Python 3.11+ | `python/*.py` | `llm(prompt, tools=..., response_format=...)` |
+| Java 21+ | `java/*.java` | records, virtual threads, `llm.call(Req.of(...))` |
+
+Son fragmentos ilustrativos: muestran el patrón y omiten imports y funciones auxiliares, así que no se compilan por sí solos. El lenguaje elegido en las pestañas se recuerda en todo el curso.
 
 ### Atajos
 
@@ -84,7 +98,8 @@ Cada patrón es un objeto en `src/data/moduloN.js`:
 - `idea`, `como`: texto; admiten `<b>`, `<i>` y `<code>` (se insertan como HTML, solo contenido propio).
 - `diag`: nodos `[id, etiqueta, columna, fila, tipo]` y aristas `[desde, hacia, etiqueta]`. Tipos: `u` entrada, `m` modelo, `t` herramienta, `d` datos, `h` humano/alerta, `g` control, `o` salida.
 - `demo.steps`: `{ n: nodo, k: tipo, a: actor, t: texto }`, con `k` en `user | think | act | obs | sys | warn | out`.
-- `code`, `usar`, `noUsar`, `riesgos`, `rel`, `quiz`.
+- `usar`, `noUsar`, `riesgos`, `rel`, `quiz`.
+- El código va en `src/examples/<lenguaje>/<id>.<ext>` (uno por lenguaje). Si falta un lenguaje, su pestaña no aparece. `_conv.*` contiene las convenciones (`llm()`) que se muestran en Inicio.
 - `special` (opcional): clave de un laboratorio en `src/components/labs/index.js`.
 
 El progreso, el último patrón visitado, el tema, la velocidad de la demo y los módulos plegados se guardan en `localStorage` del navegador.

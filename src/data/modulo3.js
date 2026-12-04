@@ -13,22 +13,6 @@ demo:{input:'Emisión de certificados de análisis',steps:[
  {n:'x',k:'act',a:'Agente',t:'Corrige solo el #12 con el feedback; no regenera los otros 17.'},
  {n:'r',k:'out',a:'Reanudar',t:'Firma y envía los 18. Nada se ejecutó dos veces.'}
 ]},
-code:`def emitir_certificados(run_id):
-    estado = checkpoints.load(run_id) or {"paso": "generar"}
-    if estado["paso"] == "generar":
-        estado["borradores"] = [generar(r) for r in resultados_validados()]
-        estado["paso"] = "revision"
-        checkpoints.save(run_id, estado)
-        notificar_revisor(run_id, estado["borradores"])
-        return "PAUSADO"                         # el proceso termina aquí
-    if estado["paso"] == "revision":
-        decision = revisiones.get(run_id)        # llega por webhook/UI
-        for idx, nota in decision.correcciones.items():
-            estado["borradores"][idx] = corregir(estado["borradores"][idx], nota)
-        estado["paso"] = "firmar"
-        checkpoints.save(run_id, estado)
-    if estado["paso"] == "firmar":
-        firmar_y_enviar(estado["borradores"])    # idempotente por run_id`,
 usar:[['Documentos con responsabilidad legal','certificados, informes oficiales.'],['Maker-checker en finanzas','pagos, notas de crédito.'],['Group chat','humano como participante o moderador.'],['Casos de baja confianza','escalado desde el agente.']],
 noUsar:['En cada paso de bajo riesgo: el humano se vuelve un cuello de botella y empieza a aprobar sin leer (fatiga de aprobación).'],
 riesgos:['Sin checkpoint: reiniciar repite acciones (doble correo, doble cobro).','Pedir aprobación sin contexto: el humano no puede decidir bien.','Fatiga: si todo pide aprobación, nada se revisa de verdad.'],
@@ -50,21 +34,6 @@ demo:{input:'Agente de operaciones limpiando un servidor',steps:[
  {n:'x',k:'act',a:'Agente',t:'Propone borrar solo ene–nov (190 archivos) → nueva aprobación → aprobado.'},
  {n:'p',k:'warn',a:'ejecutar_sql("DROP TABLE...")',t:'PROHIBIDO en la política → bloqueado sin preguntar.'}
 ]},
-code:`POLITICA = {"leer_logs": "auto", "comprimir_logs": "auto",
-            "borrar": "aprobar", "enviar_correo_externo": "aprobar",
-            "deploy_prod": "aprobar", "ejecutar_sql_ddl": "prohibido"}
-
-def ejecutar_con_gate(call, usuario):
-    nivel = POLITICA.get(call.name, "aprobar")     # por defecto: pedir
-    if nivel == "prohibido":
-        return {"error": "Acción no permitida por política"}
-    if nivel == "aprobar":
-        resumen = describir_efecto(call)            # "214 archivos, 38 GB"
-        ok = pedir_aprobacion(usuario, call.name, call.input, resumen)
-        auditoria.log(call, aprobado=ok, por=usuario)
-        if not ok:
-            return {"rechazado": True, "motivo": ok.comentario}
-    return TOOLS[call.name](**call.input)`,
 usar:[['Agentes de código','push, deploy, borrar archivos.'],['Asistentes con correo o calendario','enviar a externos, aceptar reuniones.'],['Operaciones de BD','DDL o DELETE masivos.'],['Pagos y compras','siempre.']],
 noUsar:['Para acciones de lectura o fácilmente reversibles: solo agrega fricción.'],
 riesgos:['La política vive en el prompt ("pide permiso antes de borrar"): el modelo puede ignorarla. Debe vivir en el runtime.','Por defecto permisivo: una herramienta nueva sin clasificar se ejecuta sola. El default debe ser "aprobar".'],
@@ -87,27 +56,6 @@ demo:{input:'Prueba la demo interactiva más abajo',steps:[
  {n:'go',k:'warn',a:'Guardrail salida',t:'Email personal en la salida → enmascarado. Schema ✓'},
  {n:'o',k:'out',a:'Usuario',t:'Respuesta segura. Ninguna de estas verificaciones dependió de que el modelo "se portara bien".'}
 ]},
-code:`import re
-RUT   = re.compile(r"\\b\\d{1,2}\\.?\\d{3}\\.?\\d{3}-[\\dkK]\\b")
-EMAIL = re.compile(r"[\\w.+-]+@[\\w-]+\\.[\\w.]+")
-INYECCION = re.compile(r"ignora (tus|las) instrucciones|system prompt|actúa como", re.I)
-
-def guard_entrada(texto):
-    if INYECCION.search(texto):
-        raise Bloqueado("posible inyección de prompt")
-    if not clasificador_dominio(texto).en_dominio:      # modelo pequeño
-        raise Bloqueado("fuera de dominio")
-    return RUT.sub("[RUT]", texto)                     # no enviar PII al proveedor
-
-def guard_salida(texto, schema):
-    datos = schema.model_validate_json(texto)          # lanza si no cumple
-    limpio = EMAIL.sub("[EMAIL]", texto)
-    for cita in extraer_citas(limpio):
-        assert cita in documentos_recuperados, "cita inventada"
-    return limpio
-
-def responder(entrada):
-    return guard_salida(llm(guard_entrada(entrada)), RespuestaSchema)`,
 usar:[['Cualquier sistema en producción','con usuarios reales.'],['Datos personales','RUT, correos, fichas clínicas: enmascarar antes del proveedor.'],['Salidas estructuradas','validar el esquema siempre.'],['Asistentes de dominio acotado','rechazar lo que no corresponde.']],
 noUsar:['No hay un caso de "no usar" en producción; solo calibra la severidad (un guardrail demasiado estricto bloquea consultas legítimas).'],
 riesgos:['Falsos positivos que frustran a usuarios legítimos: mide y ajusta.','Confiar solo en regex para inyección: es una primera capa, no una garantía.','Guardrails dentro del prompt: no son guardrails.'],
@@ -129,24 +77,6 @@ demo:{input:'Simula el presupuesto en la demo interactiva',steps:[
  {n:'c',k:'warn',a:'Breaker',t:'Misma llamada 3 veces sin progreso → ABIERTO.'},
  {n:'f',k:'out',a:'Salida controlada',t:'"No encontré config.yaml tras 8 intentos. ¿Está en otro repositorio?" Costo: $0,04 en vez de seguir indefinidamente.'}
 ]},
-code:`class CircuitBreaker:
-    def __init__(self, max_iter=15, max_seg=120, max_usd=0.50, max_repet=3):
-        self.lim = dict(iter=max_iter, seg=max_seg, usd=max_usd, rep=max_repet)
-        self.t0, self.iter, self.usd, self.ultimas = time.time(), 0, 0.0, []
-
-    def check(self, llamada, costo):
-        self.iter += 1; self.usd += costo
-        self.ultimas = (self.ultimas + [llamada.firma()])[-self.lim["rep"]:]
-        if self.iter > self.lim["iter"]:  raise Corte("iteraciones")
-        if time.time() - self.t0 > self.lim["seg"]: raise Corte("tiempo")
-        if self.usd > self.lim["usd"]:    raise Corte("presupuesto")
-        if len(self.ultimas) == self.lim["rep"] and len(set(self.ultimas)) == 1:
-            raise Corte("repetición sin progreso")
-
-try:
-    resultado = react(tarea, on_step=breaker.check)
-except Corte as c:
-    resultado = fallback(tarea, motivo=str(c))   # ver Escalation / Fallback`,
 usar:[['Todo bucle agéntico','sin excepción.'],['Group chat','máximo de turnos.'],['Evaluator-Optimizer','máximo de iteraciones.'],['APIs pagadas por consumo','tope por usuario y día.']],
 noUsar:['No hay caso: incluso un prototipo debería tener max_iter.'],
 riesgos:['Límites tan bajos que cortan tareas legítimas: mide percentiles (p95 de iteraciones) para fijarlos.','Cortar sin guardar estado ni informar: el usuario no sabe qué pasó.'],
@@ -168,19 +98,6 @@ demo:{input:'Clasificación de reclamos en hora punta',steps:[
  {n:'c',k:'sys',a:'Siguiente reclamo',t:'Confianza 0,41 y ninguna regla aplica.'},
  {n:'d',k:'out',a:'Humano',t:'Va a la cola de un analista con el contexto y los intentos previos.'}
 ]},
-code:`def clasificar(texto):
-    for modelo in ["modelo-principal", "modelo-alternativo"]:
-        try:
-            r = con_reintentos(lambda: llm(texto, model=modelo), n=2, backoff=2)
-            if r.confianza >= 0.75:
-                return r.categoria, f"llm:{modelo}"
-            log.info("confianza baja", modelo=modelo, conf=r.confianza)
-        except (Timeout, Overloaded, RateLimit) as e:
-            log.warning("fallo técnico", modelo=modelo, error=str(e))
-    if (cat := reglas_exactas(texto)):                  # determinista
-        return cat, "regla"
-    cola_humana.put({"texto": texto, "intentos": log.contexto()})
-    return "pendiente", "humano"`,
 usar:[['Servicios con SLA','que no pueden caerse si el proveedor falla.'],['Decisiones con confianza medible','clasificación, extracción.'],['Tras un circuit breaker','qué hacer cuando se corta.']],
 noUsar:['Si no tienes una forma de medir confianza: primero mídela (Self-Consistency, juez, logprobs).'],
 riesgos:['Fallback silencioso: la calidad cae y nadie se entera. Monitorea la tasa de escalado.','Cola humana sin dueño: el escalado termina en un agujero negro.'],
@@ -201,22 +118,6 @@ demo:{input:'Documento con inyección oculta',steps:[
  {n:'x',k:'sys',a:'Sandbox',t:'curl: Could not resolve host (red deshabilitada) · ~/.aws no existe en el contenedor.'},
  {n:'s',k:'out',a:'Resultado',t:'El ataque falla aunque el modelo cayó en la trampa. El daño posible estaba acotado de antemano.'}
 ]},
-code:`# Ejemplo con Docker: un contenedor efímero por ejecución
-def ejecutar_seguro(codigo: str) -> str:
-    return subprocess.run([
-        "docker", "run", "--rm",
-        "--network=none",                 # sin red
-        "--memory=512m", "--cpus=1",      # recursos acotados
-        "--pids-limit=64",
-        "--read-only", "--tmpfs", "/tmp:size=64m",
-        "-v", f"{WORKDIR}:/workspace:rw", # único directorio montado
-        "--user", "1000:1000",            # no root
-        "--security-opt", "no-new-privileges",
-        "python:3.12-slim", "timeout", "30", "python", "-c", codigo],
-        capture_output=True, text=True).stdout[-5000:]
-
-# BD: el agente usa un rol propio
-# CREATE ROLE agente_lectura LOGIN; GRANT SELECT ON muestras, resultados TO agente_lectura;`,
 usar:[['CodeAct y agentes de código','obligatorio.'],['Agentes que leen contenido externo','web, correos, PDFs: vectores de inyección.'],['Herramientas de escritura','BD, archivos, APIs.'],['Entornos institucionales','donde un incidente tiene impacto legal.']],
 noUsar:['Herramientas puramente de lectura sobre datos públicos: el costo de aislar puede no compensar (aunque mínimo privilegio sigue aplicando).'],
 riesgos:['Montar el directorio home o el socket de Docker "para que funcione".','Credenciales en variables de entorno visibles para el código generado.','Allowlist de red demasiado amplia (*.github.com incluye contenido de cualquiera).'],

@@ -184,10 +184,15 @@ main { padding-bottom: 40px }
 .box.risk h3::before { background: var(--mag) }
 .box.yes h3::before { background: var(--m4) }
 .codewrap { border-radius: var(--r); overflow: hidden; background: var(--code); border: 1px solid var(--ln) }
-.codehead { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 8px 6px 16px; border-bottom: 1px solid rgba(255,255,255,.1); color: #b7c3e6; font-size: 13.5px; font-weight: 700 }
-.copy { min-height: 36px; padding: 4px 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,.2); background: rgba(255,255,255,.06); color: #e8ecf7; font-weight: 700; font-size: 14px }
+.codehead { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 8px; border-bottom: 1px solid rgba(255,255,255,.1); color: #b7c3e6; font-size: 13.5px; font-weight: 700 }
+.ltabs { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none }
+.ltabs button { border: 0; background: none; color: #b7c3e6; font-weight: 700; font-size: 14px; padding: 0 12px; min-height: 38px; border-radius: 8px; white-space: nowrap }
+.ltabs button:hover { color: #fff; background: rgba(255,255,255,.08) }
+.ltabs button.on { color: #fff; background: rgba(255,255,255,.14); box-shadow: inset 0 -2px 0 #ff4d8d }
+.codefile { padding: 6px 16px; font: 500 12.5px/1.4 "Red Hat Mono", monospace; color: #7f8fbd; border-bottom: 1px solid rgba(255,255,255,.08); overflow-wrap: anywhere }
+.copy { flex: none; min-height: 36px; padding: 4px 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,.2); background: rgba(255,255,255,.06); color: #e8ecf7; font-weight: 700; font-size: 14px }
 .copy:hover { background: rgba(255,255,255,.14) }
-pre { color: var(--codeInk); padding: 14px 16px 16px 0; font-size: 13.5px; line-height: 1.6; overflow-x: auto; margin: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr) }
+pre { tab-size: 4; color: var(--codeInk); padding: 14px 16px 16px 0; font-size: 13.5px; line-height: 1.6; overflow-x: auto; margin: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr) }
 pre .ln { user-select: none; text-align: right; color: #5d6d99; padding: 0 14px 0 16px }
 pre code { background: none; border: 0; padding: 0; font-size: inherit; overflow-wrap: normal; white-space: pre }
 .kw { color: #ff8db5 } .str { color: #ffd98a } .com { color: #8c9bc4; font-style: italic } .fn { color: #8fd0ff }

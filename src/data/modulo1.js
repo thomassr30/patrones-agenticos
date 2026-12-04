@@ -22,32 +22,6 @@ demo:{input:'¿A cuánto está el dólar hoy y cuánto son 350 USD en pesos?',st
  {n:'m',k:'obs',a:'tool_result',t:'331870'},
  {n:'o',k:'out',a:'Respuesta',t:'El dólar observado de hoy es $948,20. 350 USD ≈ $331.870 CLP.'}
 ]},
-code:`TOOLS = [{
-  "name": "get_tipo_cambio",
-  "description": "Devuelve el valor del dólar observado para una fecha. "
-                 "Úsala siempre que pregunten por tipo de cambio actual.",
-  "input_schema": {"type": "object",
-    "properties": {"moneda": {"type": "string", "enum": ["USD", "EUR"]},
-                   "fecha":  {"type": "string", "description": "YYYY-MM-DD u 'hoy'"}},
-    "required": ["moneda"]}
-}]
-
-REGISTRY = {"get_tipo_cambio": get_tipo_cambio, "calcular": calcular}
-
-def run(user_msg):
-    msgs = [{"role": "user", "content": user_msg}]
-    while True:
-        r = llm(msgs, tools=TOOLS)
-        if r.stop_reason != "tool_use":
-            return r.text                       # respuesta final
-        msgs.append({"role": "assistant", "content": r.content})
-        results = []
-        for call in r.tool_calls:
-            fn = REGISTRY[call.name]            # nunca eval() del nombre
-            out = fn(**validar(call.input))     # validar antes de ejecutar
-            results.append({"type": "tool_result",
-                            "tool_use_id": call.id, "content": str(out)})
-        msgs.append({"role": "user", "content": results})`,
 usar:[
  ['Datos actuales','tipo de cambio, UF, stock, estado de un ticket, clima.'],
  ['Cálculo exacto','montos, fechas hábiles, impuestos: el LLM aproxima, una función no.'],
@@ -76,23 +50,6 @@ demo:{input:'Migrar el módulo de reportes de Java 8 a Java 17',steps:[
  {n:'s3',k:'warn',a:'Fallo',t:'Tests: 2 fallan por cambio de Locale por defecto → se replanifica solo el paso 4.'},
  {n:'o',k:'out',a:'Resultado',t:'Módulo compila en 17, 214/214 tests en verde, informe con los 3 cambios de riesgo.'}
 ]},
-code:`PLAN_PROMPT = """Descompón el objetivo en pasos. Devuelve JSON:
-{"pasos": [{"id": 1, "accion": "...", "depende_de": [], "hecho_si": "..."}]}
-Máximo 7 pasos. Objetivo: {objetivo}"""
-
-def planificar(objetivo):
-    plan = json.loads(llm(PLAN_PROMPT.format(objetivo=objetivo)))
-    return orden_topologico(plan["pasos"])
-
-def ejecutar(objetivo):
-    pasos = planificar(objetivo)
-    resultados = {}
-    for p in pasos:
-        ctx = {d: resultados[d] for d in p["depende_de"]}
-        resultados[p["id"]] = ejecutar_paso(p, ctx)
-        if not cumple(p["hecho_si"], resultados[p["id"]]):
-            pasos = replanificar(objetivo, resultados)   # solo lo pendiente
-    return sintetizar(resultados)`,
 usar:[['Migraciones y refactors','muchos pasos con dependencias claras.'],['Informes y research','buscar → leer → comparar → redactar.'],['Onboarding de datos','validar, limpiar, cargar, verificar.'],['Tareas largas de agentes de código','que el plan quede escrito permite retomarlas.']],
 noUsar:['Tareas triviales de un paso: el overhead de planificar supera al beneficio.','Entornos tan cambiantes que el plan queda obsoleto al primer paso (ahí conviene ReAct).'],
 riesgos:['Planes demasiado finos (30 pasos) que consumen más de lo que ahorran.','Planificar sin conocer el entorno: el plan asume cosas falsas. Deja un paso de exploración primero.'],
@@ -116,21 +73,6 @@ demo:{input:'Función que valide un RUT chileno',steps:[
  {n:'c',k:'obs',a:'Tests',t:'✓ 11/11 casos, rúbrica completa.'},
  {n:'o',k:'out',a:'Salida',t:'validar_rut v3 aprobada en la iteración 3 (máx 4).'}
 ]},
-code:`RUBRICA = """Evalúa el código contra:
-1. ¿Pasa todos los tests? (pega la salida de pytest)
-2. ¿Maneja entradas vacías o malformadas?
-3. ¿Tiene efectos secundarios?
-Responde JSON: {"aprobado": bool, "problemas": [..]}"""
-
-def reflection(tarea, max_iter=4):
-    borrador = llm(f"Resuelve: {tarea}")
-    for i in range(max_iter):
-        señal = correr_tests(borrador)          # señal OBJETIVA primero
-        critica = json.loads(llm(RUBRICA + f"\\nCódigo:\\n{borrador}\\nTests:\\n{señal}"))
-        if critica["aprobado"] and señal.ok:
-            return borrador
-        borrador = llm(f"Corrige estos problemas: {critica['problemas']}\\n{borrador}")
-    return borrador  # mejor esfuerzo; márcalo como no verificado`,
 usar:[['Generación de código','con tests como señal objetiva.'],['Textos con formato estricto','un validador revisa campos obligatorios.'],['SQL','ejecutar EXPLAIN o la consulta sobre datos de prueba y corregir.'],['Traducción técnica','rúbrica de terminología del glosario.']],
 noUsar:['Sin rúbrica ni señal externa: el modelo se aprueba solo y gastas tokens en vano.','Cuando la primera respuesta ya es suficientemente buena y la latencia importa.'],
 riesgos:['Autoaprobación: el mismo modelo con el mismo contexto rara vez encuentra sus propios errores.','Bucle sin máximo de iteraciones (ver Termination).','Sobre-corrección: cambia cosas que estaban bien.'],
@@ -155,17 +97,6 @@ demo:{input:'¿Por qué falló el deploy de anoche?',steps:[
  {n:'th',k:'think',a:'Thought 3',t:'La migración V27 no es idempotente y alguien la aplicó a mano. Ya tengo la causa.'},
  {n:'o',k:'out',a:'Respuesta',t:'Falló V27: la columna ya existía en prod. Solución: ADD COLUMN IF NOT EXISTS o marcar V27 como aplicada.'}
 ]},
-code:`def react(pregunta, max_pasos=10):
-    historial = [f"Pregunta: {pregunta}"]
-    for paso in range(max_pasos):               # condición de término dura
-        r = llm(SISTEMA_REACT + "\\n".join(historial), tools=TOOLS)
-        historial.append(f"Thought: {r.thought}")
-        if r.final_answer:
-            return r.final_answer
-        obs = ejecutar(r.action, r.args)
-        historial.append(f"Action: {r.action}({r.args})")
-        historial.append(f"Observation: {recortar(obs, 2000)}")
-    return escalar("ReAct agotó los pasos", historial)`,
 usar:[['Diagnóstico de incidentes','cada observación cambia el siguiente paso.'],['Agentes de código','leer → editar → correr tests → leer error.'],['Soporte técnico','preguntas cuyo camino no se conoce de antemano.'],['Navegación web','el contenido de la página decide el próximo clic.']],
 noUsar:['Si los pasos son siempre los mismos: Prompt Chaining es más barato y predecible.','Si el costo por consulta es crítico y el plan es predecible: Plan-and-Execute o ReWOO.'],
 riesgos:['Bucle infinito o repetitivo (llama la misma herramienta una y otra vez).','El historial crece en cada vuelta: el costo es cuadrático en tokens. Ver Compaction.','Observaciones enormes (un log de 5 MB) que llenan el contexto.'],
@@ -188,20 +119,6 @@ demo:{input:'Acta de reunión → correo de seguimiento',steps:[
  {n:'g',k:'sys',a:'Gate 2',t:'¿Menciona todos los pendientes? ✓  ¿< 250 palabras? ✓'},
  {n:'o',k:'out',a:'Salida',t:'Correo listo para revisar. 2 llamadas al LLM, costo fijo, siempre el mismo camino.'}
 ]},
-code:`def cadena(transcripcion):
-    # Paso 1: extraer estructura
-    datos = llm(EXTRAER, transcripcion, response_format=ActaSchema)
-    # Gate 1: validación programática (no otro LLM)
-    if not datos.pendientes or any(p.responsable is None for p in datos.pendientes):
-        datos = llm(EXTRAER + "\\nFaltan responsables, revisa.", transcripcion,
-                    response_format=ActaSchema)          # 1 reintento
-    # Paso 2: redactar
-    correo = llm(REDACTAR, datos.model_dump_json())
-    # Gate 2
-    faltan = [p.tarea for p in datos.pendientes if p.tarea not in correo]
-    if faltan:
-        raise GateError(f"Correo omite: {faltan}")
-    return correo`,
 usar:[['Documentos en etapas','esquema → borrador → revisión de estilo.'],['Extracción + transformación','PDF → JSON → SQL de carga.'],['Traducción con glosario','traducir → verificar términos → corregir.'],['Generación de tickets','resumen → clasificación → formato Jira.']],
 noUsar:['Cuando el número o tipo de pasos depende de la entrada y no se puede saber de antemano: ahí sí hace falta un agente.'],
 riesgos:['Errores que se propagan: un fallo en el paso 1 contamina todo. Por eso existen los gates.','Cadenas muy largas sin gates: difíciles de depurar.'],
@@ -225,17 +142,6 @@ demo:{input:'Preparar informe mensual de muestras del laboratorio',steps:[
  {n:'e',k:'act',a:'Executor · paso 4',t:'Resumen de 1 página.'},
  {n:'o',k:'out',a:'Resultado',t:'1 llamada al modelo grande + 4 al pequeño, frente a ~9 grandes con ReAct.'}
 ]},
-code:`def plan_and_execute(objetivo):
-    plan = llm_grande(f"Plan en pasos numerados para: {objetivo}").pasos
-    hechos = []
-    while plan:
-        paso = plan.pop(0)
-        res = llm_pequeño(f"Ejecuta: {paso}\\nContexto: {hechos[-3:]}", tools=TOOLS)
-        hechos.append((paso, res))
-        if res.error or desvio(paso, res):
-            plan = llm_grande(f"Objetivo: {objetivo}\\nHecho: {hechos}\\n"
-                              f"Falló: {paso}. Replanifica lo pendiente.").pasos
-    return llm_grande(f"Sintetiza: {hechos}")`,
 usar:[['Reportes periódicos','pasos estables, volumen alto, costo importa.'],['Pipelines de datos guiados','consultar, transformar, publicar.'],['Agentes con presupuesto','modelo caro solo para pensar, barato para hacer.']],
 noUsar:['Entornos muy dinámicos (debug, exploración) donde cada observación cambia el plan.'],
 riesgos:['El plan inicial se basa en supuestos; si son falsos, todo el trabajo se rehace.','Replan demasiado frecuente → terminas pagando como ReAct.'],
@@ -257,17 +163,6 @@ demo:{input:'¿Qué región tuvo más muestras rechazadas y quién es su jefe de
  {n:'s',k:'think',a:'Solver',t:'Recibe pregunta + #E1 + #E2 (no el historial de pensamientos).'},
  {n:'o',k:'out',a:'Respuesta',t:'Ñuble (41 rechazos). Jefa de laboratorio: María Soto. Total: 2 llamadas al LLM.'}
 ]},
-code:`PLANNER = """Escribe un plan. Cada paso: 'Plan: <razón>' y '#En = herramienta[entrada]'.
-Puedes usar #E anteriores dentro de entradas. Herramientas: {tools}"""
-
-def rewoo(pregunta):
-    plan = llm(PLANNER.format(tools=TOOLS_DESC) + pregunta)        # llamada 1
-    evid = {}
-    for var, tool, arg in parse_plan(plan):                       # sin LLM
-        arg = re.sub(r"#E\\d+", lambda m: str(evid[m.group()]), arg)
-        evid[var] = TOOLS[tool](arg)
-    return llm(f"Pregunta: {pregunta}\\nPlan: {plan}\\nEvidencias: {evid}\\n"
-               "Responde usando solo las evidencias.")              # llamada 2`,
 usar:[['Preguntas multi-salto predecibles','buscar A, con A buscar B.'],['Alto volumen con presupuesto','FAQ con consulta a sistemas.'],['Pipelines donde se audita el plan','el plan completo queda registrado antes de ejecutar.']],
 noUsar:['Si el resultado de una herramienta cambia qué herramienta usar después (ramificación): ReWOO no puede adaptarse sin replanificar.'],
 riesgos:['Una herramienta devuelve vacío y los pasos siguientes ejecutan con basura.','Placeholders mal resueltos (formato inesperado de #E1).'],
@@ -290,21 +185,6 @@ demo:{input:'Revisa los 40 tickets abiertos y cierra los duplicados',steps:[
  {n:'s',k:'act',a:'Código',t:'for t in dups: jira.cerrar(t.id, motivo="duplicado")  # tras aprobación'},
  {n:'o',k:'out',a:'Respuesta',t:'6 tickets cerrados como duplicados. 3 acciones en total frente a ~46 con JSON.'}
 ]},
-code:`SISTEMA = """Responde con un bloque python. Funciones disponibles:
-jira.buscar(jql) -> list[Ticket], jira.cerrar(id, motivo), print().
-Para terminar, escribe FINAL: <respuesta>."""
-
-def codeact(tarea, max_iter=6):
-    ctx = [tarea]
-    for _ in range(max_iter):
-        r = llm(SISTEMA, ctx)
-        if r.startswith("FINAL:"):
-            return r[6:]
-        code = extraer_bloque(r)
-        out = sandbox.run(code, timeout=20, network=False,
-                          mem_mb=512, allowed_modules=["json", "re"])
-        ctx += [r, f"Salida:\\n{out.stdout[-3000:]}\\n{out.stderr[-1000:]}"]
-    return "Sin resultado en el límite de iteraciones"`,
 usar:[['Análisis de datos','pandas sobre un CSV, gráficos, estadísticas.'],['Operaciones en lote','actualizar 500 registros con lógica condicional.'],['Agentes de código','que ya viven en un entorno de ejecución.'],['Transformaciones complejas','parsear, cruzar y agregar en una sola acción.']],
 noUsar:['Si no puedes aislar la ejecución. Sin sandbox, CodeAct es ejecución remota de código arbitrario.','Acciones simples y aisladas: Tool Use JSON es más auditable.'],
 riesgos:['Inyección de prompt → código malicioso. El sandbox es la última línea de defensa.','Bucles infinitos en el código generado: timeout obligatorio.','Exfiltración vía red: deshabilítala por defecto.'],
@@ -325,18 +205,6 @@ demo:{input:'Clasificar un ticket: ¿incidente, requerimiento o consulta?',steps
  {n:'v',k:'sys',a:'Votación',t:'incidente 4 · requerimiento 1 → acuerdo 80 %'},
  {n:'o',k:'out',a:'Resultado',t:'incidente (confianza 0,8). Si el acuerdo fuera < 60 %, se escala a un humano.'}
 ]},
-code:`from collections import Counter
-from concurrent.futures import ThreadPoolExecutor
-
-def self_consistency(pregunta, n=5, umbral=0.6):
-    with ThreadPoolExecutor(n) as ex:
-        resp = list(ex.map(lambda _: llm(pregunta, temperature=0.9), range(n)))
-    votos = Counter(normalizar(extraer_final(r)) for r in resp)
-    ganador, k = votos.most_common(1)[0]
-    confianza = k / n
-    if confianza < umbral:
-        return escalar(pregunta, votos)      # ver Escalation / Fallback
-    return ganador, confianza`,
 usar:[['Clasificación','tickets, sentimiento, categorías de documentos.'],['Matemática y lógica','problemas con un número como respuesta.'],['Extracción de un valor','fecha, monto, código.'],['Medir confianza','el desacuerdo es una señal barata de incertidumbre.']],
 noUsar:['Texto libre (resúmenes, correos): no hay respuestas idénticas que votar.','Cuando el modelo se equivoca de forma sistemática: votar repite el mismo error.'],
 riesgos:['Costo N× por consulta (aunque la latencia no crece si es en paralelo).','Normalización pobre: "Incidente." y "incidente" cuentan como votos distintos.'],
@@ -359,21 +227,6 @@ demo:{input:'Juego del 24 con 4, 9, 10, 13',steps:[
  {n:'a',k:'think',a:'Explorar A',t:'(4,4,10): 10−4=6 → (4,6) → 4×6=24 ✓'},
  {n:'a1',k:'out',a:'Solución',t:'(10 − 4) × (13 − 9) = 24 · 9 llamadas al LLM frente a 1 de chain-of-thought.'}
 ]},
-code:`def tree_of_thoughts(problema, profundidad=3, k=3, b=2):
-    frontera = [problema]                       # estados parciales
-    for nivel in range(profundidad):
-        candidatos = []
-        for estado in frontera:
-            for idea in llm_n(f"Propón {k} siguientes pasos:\\n{estado}", n=k):
-                nuevo = estado + "\\n" + idea
-                score = valorar(llm(f"¿Este estado puede llegar a la solución? "
-                                    f"(seguro/quizás/imposible)\\n{nuevo}"))
-                candidatos.append((score, nuevo))
-        frontera = [s for _, s in sorted(candidatos, reverse=True)[:b]]  # poda
-        for s in frontera:
-            if es_solucion(s):
-                return s
-    return None`,
 usar:[['Puzzles y optimización combinatoria','planificación de horarios, asignaciones.'],['Diseño con alternativas','explorar 3 arquitecturas y descartar las inviables.'],['Investigación','donde el costo es secundario frente a la calidad.']],
 noUsar:['Casi cualquier aplicación de producción con presupuesto: Self-Consistency o Reflection dan buena parte del beneficio por una fracción del costo.'],
 riesgos:['Costo explosivo: k^profundidad nodos.','El evaluador LLM puntúa mal y poda la rama correcta.'],
@@ -396,19 +249,6 @@ demo:{input:'¿Cuál es el plazo para informar un resultado positivo de plaga cu
  {n:'g',k:'sys',a:'Evaluación',t:'Relevante y respaldado ✓'},
  {n:'o',k:'out',a:'Respuesta',t:'Según PR-LAB-014 §5.2, la notificación debe hacerse dentro de un plazo definido en ese punto [cita].'}
 ]},
-code:`TOOLS = [buscar_documentos, consultar_sql, buscar_web]
-
-SISTEMA = """Responde SOLO con información recuperada y cita la fuente.
-Si los resultados no responden la pregunta, reformula con términos técnicos
-o cambia de fuente. Si tras 3 intentos no hay respaldo, dilo."""
-
-def agentic_rag(pregunta):
-    return react(SISTEMA + pregunta, tools=TOOLS, max_pasos=6)
-
-def buscar_documentos(query: str, k: int = 5):
-    hits = vector_store.search(query, k=k)
-    return [{"id": h.id, "fuente": h.meta["doc"], "score": round(h.score, 2),
-             "texto": h.text[:800]} for h in hits]`,
 usar:[['Asistentes sobre documentación interna','procedimientos, normativa, manuales.'],['Preguntas que cruzan fuentes','documento + base de datos.'],['Soporte de primer nivel','que debe decir "no lo sé" cuando no hay respaldo.']],
 noUsar:['Si las preguntas son homogéneas y el RAG clásico ya acierta: el agente agrega latencia y costo sin mejora.'],
 riesgos:['Bucles de reformulación: limita intentos.','Alucinar citas: verifica que cada cita exista en lo recuperado (Guardrail de salida).'],
