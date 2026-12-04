@@ -46,7 +46,7 @@ export default function Diagram({ diag, active, prev }) {
               )
             })}
             {L.edges.filter((e) => e.lab).map((e, i) => (
-              <text key={i} x={e.lx} y={e.ly} textAnchor="middle" fontSize="13" fill="var(--mut)" fontWeight="700">{e.lab}</text>
+              <text key={i} x={e.lx} y={e.ly} textAnchor={e.anchor} fontSize="13" fill="var(--mut)" fontWeight="700">{e.lab}</text>
             ))}
             {L.nodes.map((n) => {
               const [fill, stroke] = KIND[n.k] || KIND.u

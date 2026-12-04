@@ -28,9 +28,10 @@ como:['Mide tokens en cada vuelta.','Al pasar el umbral: poda primero lo barato 
 diag:{nodes:[['c','Contexto\ncreciendo',0,1,'d'],['u','¿> 75 %?',1,1,'g'],['p','Podar\nsalidas viejas',2,0,'t'],['s','Resumir\ntramo antiguo',2,2,'m'],['n','Contexto\ncompacto',3,1,'o']],
 edges:[['c','u',''],['u','p','sí'],['p','s','no basta'],['p','n',''],['s','n','']]},
 demo:{input:'Usa la demo interactiva para ver la ventana llenarse',steps:[
- {n:'c',k:'sys',a:'Vuelta 38',t:'Contexto: 152.000 / 200.000 tokens (76 %).'},
- {n:'p',k:'act',a:'Poda',t:'Elimina 21 salidas de grep y lecturas ya usadas → 104.000 tokens.'},
- {n:'s',k:'act',a:'Resumen',t:'Turnos 1–30 → "Objetivo: X. Hecho: A, B. Decidido: usar POI. Pendiente: tests de C. Error conocido: locale."'},
+ {n:'c',k:'sys',a:'Vuelta 38',t:'Contexto: 152.000 / 200.000 tokens.'},
+ {n:'u',k:'warn',a:'Umbral',t:'76 % > 75 % → compactar.'},
+ {n:'p',k:'act',a:'Poda',t:'Elimina 21 salidas de grep y lecturas ya usadas → 104.000 tokens (52 %).'},
+ {n:'s',k:'act',a:'Resumen',t:'Para dejar margen, resume los turnos 1–30 → "Objetivo: X. Hecho: A, B. Decidido: usar POI. Pendiente: tests de C. Error conocido: locale."'},
  {n:'n',k:'out',a:'Resultado',t:'41.000 tokens. El agente sigue con la tarea sin olvidar las decisiones.'}
 ]},
 usar:[['Agentes de código','sesiones de horas.'],['Chats de soporte largos','con muchas idas y vueltas.'],['Cualquier bucle ReAct','con herramientas que devuelven mucho texto.']],
@@ -46,13 +47,14 @@ tag:'Sacar estado a archivos o almacenamiento externo y dejar solo referencias e
 idea:`En vez de mantener todo en la ventana, el agente escribe en archivos su plan, notas, resultados intermedios y datos grandes, y conserva en contexto solo la ruta y un resumen de una línea. Cuando lo necesita, vuelve a leer la parte precisa. Funciona como la libreta de un ingeniero: no memorizas el log de 5 MB, lo guardas y anotas "error en línea 4.210". Combinado con Compaction, permite sesiones que en la práctica no tienen límite de largo, y el estado sobrevive incluso a un reinicio.`,
 como:['Las salidas grandes de herramientas se guardan en archivo; al modelo vuelve ruta + tamaño + extracto.','El agente mantiene un PLAN.md / NOTAS.md / PROGRESO.md que actualiza.','Herramientas de lectura acotada: leer líneas X–Y, buscar en archivo.','Al reanudar (o tras compactar), el agente relee sus notas.'],
 diag:{nodes:[['m','Agente\n(contexto pequeño)',0,1,'m'],['f1','PLAN.md',1,0,'d'],['f2','resultado_sql.csv\n(48 MB)',2,1,'d'],['f3','NOTAS.md',1,2,'d'],['r','Referencias\nen contexto',3,1,'o']],
-edges:[['m','f1','escribe'],['m','f2','guarda'],['m','f3','anota'],['f2','r','ruta + resumen'],['r','m','']]},
+edges:[['m','f1','escribe'],['m','f2','guarda'],['m','f3','anota'],['f3','m','relee'],['f2','r','ruta + resumen'],['r','m','']]},
 demo:{input:'Consulta que devuelve 300.000 filas',steps:[
  {n:'m',k:'act',a:'Agente',t:'sql("SELECT * FROM resultados WHERE año=2026")'},
  {n:'f2',k:'sys',a:'Runtime',t:'Salida 48 MB → guardada en /work/resultado_sql.csv'},
  {n:'r',k:'obs',a:'Al contexto vuelve',t:'"300.112 filas, 14 columnas, guardado en /work/resultado_sql.csv. Primeras 5 filas: …" (~300 tokens)'},
- {n:'f3',k:'act',a:'Agente',t:'Anota en NOTAS.md: "outliers en columna ph, filas 18.220–18.240".'},
- {n:'m',k:'out',a:'Más tarde',t:'Lee solo esas 20 filas cuando las necesita. Nunca cargó 48 MB al contexto.'}
+ {n:'m',k:'think',a:'Agente',t:'Detecta outliers en el extracto; lo anoto para no depender del contexto.'},
+ {n:'f3',k:'act',a:'NOTAS.md',t:'"outliers en columna ph, filas 18.220–18.240"'},
+ {n:'m',k:'out',a:'Más tarde (tras compactar)',t:'Relee NOTAS.md y abre solo esas 20 filas del CSV. Nunca cargó 48 MB al contexto.'}
 ]},
 usar:[['Análisis de datos','resultados grandes en CSV, no en contexto.'],['Agentes de código','plan y progreso en archivos.'],['Tareas de varios días','el estado sobrevive reinicios.'],['Coordinación','los archivos son también la pizarra de un Blackboard.']],
 noUsar:['Si los datos son pequeños y se usan enseguida: escribir y leer agrega pasos innecesarios.'],

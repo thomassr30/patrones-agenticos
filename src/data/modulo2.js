@@ -50,13 +50,16 @@ como:['El orquestador analiza la tarea y crea subtareas (número y tipo variable
 diag:{nodes:[['u','Tarea',0,1,'u'],['o','Orquestador',1,1,'m'],['w1','Worker\nbúsqueda',2,0,'t'],['w2','Worker\ncódigo',2,1,'t'],['w3','Worker\nanálisis',2,2,'t'],['s','Síntesis',3,1,'o']],
 edges:[['u','o',''],['o','w1',''],['o','w2',''],['o','w3',''],['w1','o',''],['w2','o',''],['w3','o',''],['o','s','']]},
 demo:{input:'Agregar exportación a Excel en 3 módulos del sistema',steps:[
+ {n:'u',k:'user',a:'Tarea',t:'Agregar exportación a Excel en los módulos A, B y C.'},
  {n:'o',k:'think',a:'Orquestador',t:'Exploro primero: ¿qué módulos tienen exportación hoy y con qué librería?'},
  {n:'w1',k:'act',a:'Worker búsqueda',t:'Resumen: módulo A usa Apache POI, B y C no exportan.'},
  {n:'o',k:'think',a:'Orquestador',t:'Plan: crear util común con POI, luego adaptar B y C en paralelo.'},
- {n:'w2',k:'act',a:'Worker código',t:'ExcelExporter.java creado + tests.'},
- {n:'w2',k:'act',a:'Workers B y C',t:'Endpoints /exportar agregados en paralelo.'},
+ {n:'w2',k:'act',a:'Worker código',t:'ExcelExporter.java creado + tests. Endpoints /exportar en B y C (en paralelo).'},
+ {n:'o',k:'think',a:'Orquestador',t:'Código listo. Antes de cerrar, pido una revisión independiente.'},
  {n:'w3',k:'act',a:'Worker análisis',t:'Revisión: C no escapa fórmulas (riesgo de CSV/Excel injection).'},
  {n:'o',k:'think',a:'Orquestador',t:'Nueva subtarea no prevista: sanitizar celdas que empiezan con =, +, -, @.'},
+ {n:'w2',k:'act',a:'Worker código',t:'Sanitización agregada en ExcelExporter + test.'},
+ {n:'o',k:'think',a:'Orquestador',t:'Nada pendiente en el ledger.'},
  {n:'s',k:'out',a:'Síntesis',t:'3 módulos exportan, 1 util compartido, 1 riesgo corregido. 11 llamadas al orquestador.'}
 ]},
 usar:[['Cambios de código en varios archivos','no sabes cuántos hasta explorar.'],['Investigación abierta','varias fuentes y ángulos.'],['Tareas complejas de análisis','donde aparecen subtareas imprevistas.']],
@@ -117,12 +120,14 @@ como:['Escribe una rúbrica con criterios verificables y un umbral.','Optimizer 
 diag:{nodes:[['u','Tarea',0,1,'u'],['g','Optimizer\n(genera)',1,1,'m'],['e','Evaluator\n(rúbrica)',2,1,'g'],['o','Salida\naprobada',3,1,'o']],
 edges:[['u','g',''],['g','e','propuesta'],['e','g','feedback'],['e','o','≥ umbral']]},
 demo:{input:'Redactar la sección "Decisiones de arquitectura" de un documento formal',steps:[
+ {n:'u',k:'user',a:'Tarea',t:'Sección "Decisiones de arquitectura"; umbral 6/6 según la rúbrica.'},
  {n:'g',k:'act',a:'Optimizer v1',t:'Texto con 3 decisiones: base de datos, autenticación, despliegue.'},
  {n:'e',k:'obs',a:'Evaluator',t:'Contexto 2/2 · Alternativas descartadas 0/2 · Consecuencias 1/2 · Total 3/6 ✗'},
  {n:'g',k:'act',a:'Optimizer v2',t:'Agrega alternativas evaluadas y por qué se descartaron.'},
  {n:'e',k:'obs',a:'Evaluator',t:'Total 5/6 · falta consecuencia negativa en "despliegue".'},
  {n:'g',k:'act',a:'Optimizer v3',t:'Agrega: "dependencia del clúster on-premise para escalar".'},
- {n:'o',k:'out',a:'Aprobada',t:'6/6 en la iteración 3.'}
+ {n:'e',k:'obs',a:'Evaluator',t:'Total 6/6 ✓ alcanza el umbral.'},
+ {n:'o',k:'out',a:'Aprobada',t:'Sección aprobada en la iteración 3 (máximo 4).'}
 ]},
 usar:[['Documentación formal','con criterios de calidad explícitos.'],['Traducción literaria o técnica','con evaluador de matices.'],['Generación de SQL o código','evaluador ejecuta y revisa.'],['Búsqueda iterativa','el evaluador decide si falta información.']],
 noUsar:['Si no puedes escribir criterios claros de "bueno".','Si la primera versión ya cumple en la mayoría de casos: mide antes de agregar iteraciones.'],

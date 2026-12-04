@@ -20,7 +20,7 @@ export function layoutDiagram(d, W) {
   let nodes = d.nodes.map(([id, l, c, r, k]) => ({ id, l, c, r, k }))
   let cols = Math.max(...nodes.map((n) => n.c)) + 1
   let rows = Math.max(...nodes.map((n) => n.r)) + 1
-  const vert = W / cols < 125 // en pantallas angostas el flujo pasa a vertical
+  const vert = W / cols < 150 // sin ancho para etiquetas entre columnas, el flujo pasa a vertical
   if (vert) {
     nodes.forEach((n) => ([n.c, n.r] = [n.r, n.c]))
     ;[cols, rows] = [rows, cols]
@@ -75,7 +75,17 @@ export function layoutDiagram(d, W) {
     const cy = my + py * off
     const [x1, y1] = clip(A, cx - A.x, cy - A.y)
     const [x2, y2] = clip(B, cx - B.x, cy - B.y)
-    edges.push({ a, b, lab, x1, y1, cx, cy, x2, y2, lx: (x1 + 2 * cx + x2) / 4, ly: (y1 + 2 * cy + y2) / 4 + 4 })
+    // etiqueta en el punto medio de la curva; en flechas de ida y vuelta, cada una hacia su lado
+    let lx = (x1 + 2 * cx + x2) / 4
+    let ly = (y1 + 2 * cy + y2) / 4 + 4
+    let anchor = 'middle'
+    if (rev) {
+      if (Math.abs(px) > 0.5) {
+        lx += px * 8
+        anchor = px > 0 ? 'start' : 'end'
+      } else ly += py * 12
+    }
+    edges.push({ a, b, lab, x1, y1, cx, cy, x2, y2, lx, ly, anchor })
   }
   return { nodes, edges, nw, nh, H }
 }
